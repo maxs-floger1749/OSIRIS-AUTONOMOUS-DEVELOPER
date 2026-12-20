@@ -58,7 +58,7 @@ class GeminiTextProvider:
         url = (
             "https://generativelanguage.googleapis.com/v1beta/models/"
             + quote(self.config.model, safe="")
-            + ":generateContent?key=" + quote(self._api_key, safe="")
+            + ":generateContent"
         )
         body = json.dumps({
             "contents": [{"role": "user", "parts": [{"text": prompt}]}],
@@ -69,6 +69,7 @@ class GeminiTextProvider:
         request = urllib.request.Request(url, data=body, method="POST", headers={
             "Content-Type": "application/json",
             "Accept": "application/json",
+            "x-goog-api-key": self._api_key,
         })
         try:
             with self._opener(request, timeout=self.config.timeout_seconds) as response:
