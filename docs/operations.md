@@ -141,3 +141,19 @@ owner, exact lease generation, and expiry. A stale worker cannot pass the guard
 after a newer lease is issued. This store-level token does not by itself fence
 external systems: a filesystem or remote API must enforce the token atomically
 at its own write boundary. No worker currently invokes this guard automatically.
+
+## Disposable worker staging (development-only)
+
+`LeaseBoundWorker` claims one task with a kill-switch-protected lease,
+materializes explicitly allowlisted UTF-8 files into a fresh temporary
+workspace, validates proposed updates, and checks the owner plus fencing token
+before every staged file write. A rejected proposal attempts to return the task
+to the queue through the same guarded lease API. Close the returned `StagedTask`
+to remove its temporary workspace.
+
+This is a disposable workspace, not a hardened OS/container sandbox. It does
+not execute tests or model-generated commands, write to the checkout, fetch
+source from GitHub, create branches, or open PRs. Do not feed it unrestricted
+repository content. Production execution still requires an OS-level sandbox,
+approved test-command profiles, authenticated approvals, and a reviewed
+GitHub write pipeline.
