@@ -27,6 +27,19 @@ def main() -> int:
     add.add_argument("title")
     control = sub.add_parser("kill-switch")
     control.add_argument("state", choices=("on", "off"))
+    approval = sub.add_parser("approval")
+    approval_sub = approval.add_subparsers(dest="approval_command", required=True)
+    approval_request = approval_sub.add_parser("request")
+    approval_request.add_argument("approval_id")
+    approval_request.add_argument("action")
+    approval_request.add_argument("--details", default="{}")
+    approval_decide = approval_sub.add_parser("decide")
+    approval_decide.add_argument("approval_id")
+    approval_decide.add_argument("decision", choices=("approve", "reject"))
+    approval_decide.add_argument("--by", required=True)
+    approval_decide.add_argument("--note", default="")
+    approval_list = approval_sub.add_parser("list")
+    approval_list.add_argument("--status", choices=("pending", "approved", "rejected", "expired"))
     args = parser.parse_args()
 
     store = StateStore(args.db)
@@ -47,6 +60,20 @@ def main() -> int:
     elif args.command == "kill-switch":
         store.set_enabled(args.state == "on")
         print(f"Autonomous cycle enabled: {args.state == 'on'}")
+    elif args.command == "approval":
+        if args.approval_command == "request":
+            details = json.loads(args.details)
+            if not isinstance(details, dict):
+                parser.error("--details must be a JSON object")
+            store.request_approval(args.approval_id, args.action, details)
+            print(f"Approval requested: {args.approval_id}")
+        elif args.approval_command == "decide":
+            store.decide_approval(
+                args.approval_id, args.decision == "approve", args.by, args.note
+            )
+            print(f"Approval {args.approval_id}: {args.decision}d")
+        else:
+            print(json.dumps(store.list_approvals(args.status), indent=2))
     return 0
 
 
