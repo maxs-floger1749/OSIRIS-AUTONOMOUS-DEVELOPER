@@ -23,3 +23,32 @@ The current orchestrator only selects and reports a queued task. It does not acc
 ## Deployment warning
 
 Do not deploy this prototype as an unattended developer yet. Before enabling unattended work, implement and review scoped GitHub access, protected-path filtering before reads, isolated test workers, durable approval records, secret handling, resource limits, and alerting. Keep production credentials and device permissions out of the worker.
+
+
+## Scoped read-only GitHub source access
+
+The source reader is deny-first and fetches only exact paths listed in
+`OSIRIS_ALLOWED_SOURCE_PATHS`. It never lists repository trees or downloads
+archives. Configure all of the following before constructing it:
+
+- `OSIRIS_TARGET_REPOSITORY`: explicit `owner/repository`.
+- `OSIRIS_TARGET_REF`: explicit branch or commit (defaults to `main`).
+- `OSIRIS_ALLOWED_SOURCE_PATHS`: comma-separated exact file paths; empty is an error.
+- `OSIRIS_GITHUB_TOKEN`: least-privilege token supplied through the runtime secret manager.
+
+Protected paths are rejected even if a caller attempts to include them in the
+allowlist. In particular, `.osiris_data` is never an eligible path. Do not
+configure a broad allowlist or use this reader to inspect the protected OSIRIS
+repository data. The tests use a mocked HTTP response and do not access OSIRIS.
+
+## Current launch readiness
+
+Implemented: persistent SQLite task state, append-only hash-linked audit events
+with integrity verification, conservative runtime configuration, kill switch,
+exact-file allowlisted GitHub reader, and unit tests for the deny-first boundary.
+
+Not implemented: a production AI provider, patch application, sandboxed test
+worker, durable approval workflow, PR publishing, scheduler/leases, monitoring,
+or cloud secret provisioning. The orchestrator remains scheduling-only. Keep
+autonomous execution disabled until these are implemented and independently
+verified.
