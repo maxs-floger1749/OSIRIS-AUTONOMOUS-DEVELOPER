@@ -20,6 +20,10 @@ class WorkerLeaseGuardTests(unittest.TestCase):
     def test_active_owner_passes_guard(self):
         self.store.assert_active_lease("WORK-001", "worker-A", self.task["fencing_token"])
 
+    def test_boolean_fencing_token_is_rejected(self):
+        with self.assertRaises(ValueError):
+            self.store.assert_active_lease("WORK-001", "worker-A", True)
+
     def test_wrong_owner_is_rejected(self):
         with self.assertRaises(PermissionError):
             self.store.assert_active_lease("WORK-001", "worker-B", self.task["fencing_token"])
