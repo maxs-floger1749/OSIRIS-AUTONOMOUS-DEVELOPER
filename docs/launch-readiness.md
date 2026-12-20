@@ -28,13 +28,15 @@ developer. The default kill switch must remain disabled.
       manager; never put tokens in repository files or CLI arguments.
 - [ ] Approve a narrow source-file allowlist that excludes .osiris_data, .git,
       secrets, credentials, and all unrelated private data.
-- [ ] Extend the current provider adapter into a fully provider-neutral interface and add quota-aware retry/backoff. A strict file-update validation boundary now exists, but model-to-patch generation and workspace application are not implemented.
-- [ ] Implement a disposable worker with enforced CPU, memory, process, time,
-      filesystem, and network restrictions. No host shell execution. The current patch validator is not a sandbox and does not defend against filesystem symlink/race attacks at write time.
+- [ ] Extend the current provider adapter into a fully provider-neutral interface and add quota-aware retry/backoff. A strict file-update validation boundary and ephemeral data-only workspace now exist, but model-to-patch generation is not wired to the worker.
+- [ ] Harden the disposable workspace into an OS/container sandbox with enforced CPU,
+      memory, process, time, filesystem, and network restrictions. The current
+      workspace only isolates staged files from the checkout; it is not a security
+      boundary for executing untrusted code.
 - [x] Enforce the kill switch inside atomic SQLite task-claim and lease-finish transactions; add direct-call regression tests for disabled switch and expired lease.
-- [ ] Integrate lease primitives into a supervised worker; add concurrency stress tests,
-      idempotency keys, external-resource fencing enforcement, and end-to-end
-      crash-recovery verification.
+- [ ] Add a supervised background worker, lease renewal during long operations,
+      concurrency stress tests, idempotency keys, external-resource fencing
+      enforcement, and end-to-end crash-recovery verification.
 - [ ] Implement branch/commit/PR publishing with path and size checks, provenance,
       duplicate detection, and approval checks.
 - [ ] Connect approval decisions to authenticated operator identity and a secure,
