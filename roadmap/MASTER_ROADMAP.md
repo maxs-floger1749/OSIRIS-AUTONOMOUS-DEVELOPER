@@ -1,0 +1,43 @@
+# OSIRIS Autonomous Developer — Master Roadmap
+
+This roadmap is controlled by the repository owner. The agent may propose changes in a PR but must not edit the authoritative roadmap autonomously.
+
+## M0 — Safe foundation
+- [x] Establish architecture and security boundaries.
+- [x] Add an executable approval-policy core and unit tests.
+- [ ] Add persistent task state and append-only audit events.
+- [ ] Add configuration validation and a kill switch.
+
+## M1 — Read-only GitHub integration
+- [ ] Add least-privilege GitHub App/token configuration.
+- [ ] Implement repository metadata and bounded source retrieval.
+- [ ] Enforce protected-path filtering before every read/export.
+- [ ] Add tests proving forbidden paths are excluded.
+
+## M2 — AI planning and patch proposals
+- [ ] Define provider-neutral AI interface.
+- [ ] Add Gemini adapter with quota-aware backoff.
+- [ ] Require structured task plans and patch proposals.
+- [ ] Validate patch paths, size, and scope before application.
+
+## M3 — Isolated verification
+- [ ] Build disposable test worker.
+- [ ] Register reviewed test commands per repository.
+- [ ] Capture logs, exit codes, resource limits, and provenance.
+- [ ] Add retry budgets and blocked-task handling.
+
+## M4 — Pull request automation
+- [ ] Create task branches with narrowly scoped permissions.
+- [ ] Publish evidence-backed PRs with test status and risk summary.
+- [ ] Add duplicate-work detection and idempotency.
+- [ ] Require approval for material changes; never auto-merge.
+
+## M5 — Continuous autonomous operation
+- [ ] Add durable scheduler and restart-safe leases.
+- [ ] Add notifications, dashboard/status reports, and operator controls.
+- [ ] Add cloud deployment manifests and operational runbooks.
+- [ ] Run a staged pilot on a low-risk, explicitly scoped task set.
+
+## Completion definition
+
+A milestone is complete only when its acceptance criteria are met, automated tests pass, security checks are recorded, and a human reviews the evidence. Roadmap completion is not inferred from code generation alone.
