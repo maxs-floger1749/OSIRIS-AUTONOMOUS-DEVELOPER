@@ -15,12 +15,12 @@ developer. The default kill switch must remain disabled.
   path denial, and response size bounds.
 - Bounded Gemini text adapter with sanitized quota and authentication failures.
 - Strict JSON task planner that rejects malformed output and protected paths.
-- Operator CLI for state, approvals, kill switch, and manual planning.
+- Operator CLI for state, approvals, kill switch, manual planning, and low-level task lease controls (not an autonomous executor).
 - Mocked tests for policy, storage, GitHub read scope, AI adapter, planner, and config.
 
 ## Required before launch
 
-- [ ] Obtain a successful test run on a working CI runner or a verified local host.
+- [ ] Obtain a successful test run for the current HEAD on a working CI runner or verified local host. The last user-confirmed local run covered 32 tests before the lease changes; CI run #62 failed and GitHub did not expose its job log.
 - [ ] Review all source and security tests; add tests for audit tampering,
       concurrent approvals, malformed GitHub responses, and provider error cases.
 - [ ] Provision a least-privilege GitHub App installation token through a secret
@@ -31,8 +31,8 @@ developer. The default kill switch must remain disabled.
       structured patch proposal format.
 - [ ] Implement a disposable worker with enforced CPU, memory, process, time,
       filesystem, and network restrictions. No host shell execution.
-- [ ] Implement task leases, concurrency control, retry budgets, idempotency,
-      crash recovery, and durable blocked-task handling.
+- [ ] Integrate lease primitives into a supervised worker; add concurrency stress tests,
+      idempotency keys, lease fencing tokens, and end-to-end crash-recovery verification.
 - [ ] Implement branch/commit/PR publishing with path and size checks, provenance,
       duplicate detection, and approval checks.
 - [ ] Connect approval decisions to authenticated operator identity and a secure,
