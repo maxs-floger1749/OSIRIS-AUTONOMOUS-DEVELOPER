@@ -26,6 +26,10 @@ jobs:
           python -m pip install .
       - name: Verify package metadata
         run: python -m pip show osiris-autonomous-developer
+      - name: Validate container deployment configuration
+        run: docker compose config --quiet
+      - name: Build restricted operator image
+        run: docker build --tag osiris-autonomous-developer:ci .
       - name: Run unit tests with captured diagnostics
         shell: bash
         run: |
