@@ -11,6 +11,23 @@ python -m osiris_autonomous_developer status
 
 The default state directory is `~/.osiris-autonomous-developer`. Set `OSIRIS_AD_HOME` to choose another location.
 
+## Launch preflight (fail-closed)
+
+Run this before starting any deployment:
+
+```bash
+python -m pip install .
+python -m unittest discover -s tests -v
+python -m osiris_autonomous_developer doctor
+```
+
+The `doctor` command returns exit code 2 while autonomous launch blockers remain.
+That is intentional: this repository currently has no sandboxed executor,
+authenticated approval channel, or patch/PR pipeline. A successful preflight
+therefore means only that the operator-mode foundation is internally
+consistent; it does not authorize unattended execution. Keep
+`OSIRIS_AUTONOMOUS_ENABLED=false` and the kill switch disabled.
+
 ## Kill switch
 
 ```bash
