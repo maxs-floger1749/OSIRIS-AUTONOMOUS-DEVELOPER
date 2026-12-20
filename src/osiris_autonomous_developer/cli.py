@@ -44,11 +44,13 @@ def main() -> int:
     lease_renew = lease_sub.add_parser("renew")
     lease_renew.add_argument("task_id")
     lease_renew.add_argument("--owner", required=True)
+    lease_renew.add_argument("--fencing-token", type=int, required=True)
     lease_renew.add_argument("--seconds", type=int, default=300)
     lease_finish = lease_sub.add_parser("finish")
     lease_finish.add_argument("task_id")
     lease_finish.add_argument("status", choices=("queued", "blocked", "completed", "cancelled"))
     lease_finish.add_argument("--owner", required=True)
+    lease_finish.add_argument("--fencing-token", type=int, required=True)
     lease_finish.add_argument("--note", default="")
     approval = sub.add_parser("approval")
     approval_sub = approval.add_subparsers(dest="approval_command", required=True)
@@ -131,10 +133,10 @@ def main() -> int:
             task = store.claim_next_task(args.owner, args.seconds, args.max_attempts)
             print(json.dumps(task, indent=2))
         elif args.lease_command == "renew":
-            store.renew_task_lease(args.task_id, args.owner, args.seconds)
+            store.renew_task_lease(args.task_id, args.owner, args.fencing_token, args.seconds)
             print(f"Lease renewed: {args.task_id}")
         else:
-            store.finish_leased_task(args.task_id, args.owner, args.status, args.note)
+            store.finish_leased_task(args.task_id, args.owner, args.fencing_token, args.status, args.note)
             print(f"Task {args.task_id}: {args.status}")
     elif args.command == "approval":
         if args.approval_command == "request":
