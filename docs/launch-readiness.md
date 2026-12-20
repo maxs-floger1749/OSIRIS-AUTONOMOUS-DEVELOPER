@@ -9,7 +9,7 @@ developer. The default kill switch must remain disabled.
 
 - Deterministic deny/approval/allow policy core.
 - Persistent SQLite task state and approval ledger.
-- Atomic owner-scoped task leases with expiry recovery, persisted retry counts, and a blocked state after the retry budget is exhausted.
+- Atomic owner-scoped task leases with expiry recovery, persisted retry counts, and a blocked state after the retry budget is exhausted; lease completion rechecks the kill switch and active lease inside a write transaction. This is not external-side-effect fencing.
 - Hash-linked audit events with integrity verification.
 - Exact-file GitHub Contents reader with explicit positive allowlist, protected
   path denial, and response size bounds.
@@ -31,7 +31,7 @@ developer. The default kill switch must remain disabled.
 - [ ] Extend the current provider adapter into a fully provider-neutral interface and add quota-aware retry/backoff. A strict file-update validation boundary now exists, but model-to-patch generation and workspace application are not implemented.
 - [ ] Implement a disposable worker with enforced CPU, memory, process, time,
       filesystem, and network restrictions. No host shell execution. The current patch validator is not a sandbox and does not defend against filesystem symlink/race attacks at write time.
-- [x] Enforce the kill switch inside the atomic SQLite task-claim transaction; add direct-call regression tests.
+- [x] Enforce the kill switch inside atomic SQLite task-claim and lease-finish transactions; add direct-call regression tests for disabled switch and expired lease.
 - [ ] Integrate lease primitives into a supervised worker; add concurrency stress tests,
       idempotency keys, lease fencing tokens, and end-to-end crash-recovery verification.
 - [ ] Implement branch/commit/PR publishing with path and size checks, provenance,
