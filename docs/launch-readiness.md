@@ -18,11 +18,12 @@ developer. The default kill switch must remain disabled.
 - Data-only patch proposal validator with exact per-task path allowlists, protected-path denial, duplicate-path rejection, UTF-8/NUL checks, and file-count/byte limits; it does not write or execute code.
 - Lease-bound worker staging that materializes allowlisted text files into an ephemeral workspace and checks the active lease/fencing token before each write; no repository writes or code execution.
 - Operator CLI for state, approvals, kill switch, manual planning, and low-level task lease controls (not an autonomous executor).
+- Non-root Docker operator image with persistent SQLite volume support, read-only container filesystem, dropped Linux capabilities, process/memory/CPU limits, and build-time unit tests. Docker Compose configuration is included.
 - Mocked tests for policy, storage, GitHub read scope, AI adapter, planner, and config.
 
 ## Required before launch
 
-- [ ] Obtain a successful test run for the current HEAD on a working CI runner or verified local host. The last user-confirmed local run covered 32 tests before the lease changes. Later CI runs failed without accessible job steps or downloadable logs; the cause remains undiagnosed. Recent commits have no associated push workflow run.
+- [ ] Obtain a successful test and container-build run for the current HEAD on a working CI runner or verified local host. The last observed GitHub Actions runner attempt remained queued and exposed no steps/logs; the runner failure is not diagnosed. The last user-confirmed local run covered 32 tests before the lease changes. Later CI runs failed without accessible job steps or downloadable logs; the cause remains undiagnosed. Recent commits have no associated push workflow run.
 - [ ] Review all source and security tests; add tests for audit tampering,
       concurrent approvals, malformed GitHub responses, and provider error cases.
 - [ ] Provision a least-privilege GitHub App installation token through a secret
@@ -42,7 +43,7 @@ developer. The default kill switch must remain disabled.
       duplicate detection, and approval checks.
 - [ ] Connect approval decisions to authenticated operator identity and a secure,
       revocable approval channel. CLI identity strings are not authentication.
-- [ ] Add monitoring, alerts, backups, restore test, and cloud deployment runbook.
+- [ ] Add monitoring, alerts, backups, restore test, and a production cloud deployment runbook. The current Compose file is a restricted operator-mode starter, not a cloud worker deployment.
 - [ ] Run a staged pilot on a disposable test repository before enabling OSIRIS.
 
 ## Launch preflight
