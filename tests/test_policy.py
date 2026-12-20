@@ -33,7 +33,13 @@ class PolicyTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     normalize_repo_path(path)
 
-    def test_parent_traversal_is_rejected(self):
+
+    def test_windows_drive_and_nul_paths_are_rejected(self):
+        for path in ("C:/private/file.txt", "C:\\\\private\\\\file.txt", "src/\x00secret"):
+            with self.subTest(path=repr(path)):
+                with self.assertRaises(ValueError):
+                    normalize_repo_path(path)
+\n    def test_parent_traversal_is_rejected(self):
         with self.assertRaises(ValueError):
             normalize_repo_path("src/../../.osiris_data")
 
