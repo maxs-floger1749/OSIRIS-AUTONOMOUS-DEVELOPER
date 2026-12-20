@@ -41,6 +41,21 @@ class DoctorTests(unittest.TestCase):
         self.assertFalse(result["checks"]["autonomous_execution_disabled"])
         self.assertIn("autonomous_execution_disabled", result["blockers"])
 
+    def test_doctor_reports_invalid_config_as_json(self):
+        with tempfile.TemporaryDirectory() as temp:
+            output = StringIO()
+            with patch.dict(os.environ, {"OSIRIS_AD_HOME": temp,
+                                         "OSIRIS_CYCLE_INTERVAL": "invalid"}, clear=True), \
+                 patch("sys.argv", ["osiris-autonomous-developer", "--db",
+                                    str(Path(temp) / "state.sqlite3"), "doctor"]), \
+                 redirect_stdout(output):
+                code = main()
+            result = json.loads(output.getvalue())
+        self.assertEqual(code, 2)
+        self.assertFalse(result["checks"]["configuration_valid"])
+        self.assertIn("configuration_error", result)
+        self.assertIn("configuration_valid", result["blockers"])
+
 
 if __name__ == "__main__":
     unittest.main()
