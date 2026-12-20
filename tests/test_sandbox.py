@@ -1,6 +1,7 @@
 import tempfile
 import unittest
 from pathlib import Path
+import os
 
 from osiris_autonomous_developer.sandbox import EphemeralWorkspace
 
@@ -40,6 +41,24 @@ class EphemeralWorkspaceTests(unittest.TestCase):
             with self.assertRaises(PermissionError):
                 workspace.materialize({"src/other.py": "no"})
 
+    def test_refuses_symlink_file_target(self):
+        with tempfile.TemporaryDirectory() as outside_dir:
+            outside = Path(outside_dir) / "important.txt"
+            outside.write_text("unchanged", encoding="utf-8")
+            with EphemeralWorkspace({"target.txt"}) as workspace:
+                os.symlink(outside, workspace.root / "target.txt")
+                with self.assertRaises(OSError):
+                    workspace.apply_updates({"target.txt": "overwrite"},
+                                             lease_guard=lambda: None)
+            self.assertEqual(outside.read_text(encoding="utf-8"), "unchanged")
+
+    def test_refuses_symlink_parent_directory(self):
+        with tempfile.TemporaryDirectory() as outside_dir:
+            outside = Path(outside_dir)
+            with EphemeralWorkspace({"nested/file.txt"}) as workspace:
+                os.symlink(outside, workspace.root / "nested")
+                with self.assertRaises(OSError):
+                    workspace.materialize({"nested/file.txt": "blocked"})
     def test_closed_workspace_rejects_operations(self):
         workspace = EphemeralWorkspace({"a.py"})
         workspace.close()
