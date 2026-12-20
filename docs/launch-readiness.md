@@ -1,0 +1,50 @@
+# Launch readiness gate
+
+## Current decision: NOT READY FOR UNATTENDED EXECUTION
+
+The repository is a development foundation, not yet a production autonomous
+developer. The default kill switch must remain disabled.
+
+## Implemented building blocks
+
+- Deterministic deny/approval/allow policy core.
+- Persistent SQLite task state and approval ledger.
+- Hash-linked audit events with integrity verification.
+- Exact-file GitHub Contents reader with explicit positive allowlist, protected
+  path denial, and response size bounds.
+- Bounded Gemini text adapter with sanitized quota and authentication failures.
+- Strict JSON task planner that rejects malformed output and protected paths.
+- Operator CLI for state, approvals, kill switch, and manual planning.
+- Mocked tests for policy, storage, GitHub read scope, AI adapter, planner, and config.
+
+## Required before launch
+
+- [ ] Obtain a successful test run on a working CI runner or a verified local host.
+- [ ] Review all source and security tests; add tests for audit tampering,
+      concurrent approvals, malformed GitHub responses, and provider error cases.
+- [ ] Provision a least-privilege GitHub App installation token through a secret
+      manager; never put tokens in repository files or CLI arguments.
+- [ ] Approve a narrow source-file allowlist that excludes .osiris_data, .git,
+      secrets, credentials, and all unrelated private data.
+- [ ] Implement a provider-neutral AI interface, quota-aware retry/backoff, and
+      structured patch proposal format.
+- [ ] Implement a disposable worker with enforced CPU, memory, process, time,
+      filesystem, and network restrictions. No host shell execution.
+- [ ] Implement task leases, concurrency control, retry budgets, idempotency,
+      crash recovery, and durable blocked-task handling.
+- [ ] Implement branch/commit/PR publishing with path and size checks, provenance,
+      duplicate detection, and approval checks.
+- [ ] Connect approval decisions to authenticated operator identity and a secure,
+      revocable approval channel. CLI identity strings are not authentication.
+- [ ] Add monitoring, alerts, backups, restore test, and cloud deployment runbook.
+- [ ] Run a staged pilot on a disposable test repository before enabling OSIRIS.
+
+## Hard safety gates
+
+- .osiris_data must never be read, enumerated, copied, staged, uploaded,
+  modified, or deleted.
+- AI output is untrusted. Never execute model-generated shell commands.
+- No merge, production deployment, migration, secret change, or physical-device
+  action without explicit authenticated human approval.
+- Never turn on the kill switch to compensate for missing worker capabilities.
+- A green CI run and a human-reviewed security checklist are launch prerequisites.
