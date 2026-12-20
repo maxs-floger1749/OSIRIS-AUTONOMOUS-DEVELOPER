@@ -163,6 +163,32 @@ class StateStore:
                            "attempt_count": attempt})
             return result
 
+    def assert_active_lease(self, task_id: str, owner: str) -> None:
+        """Fail closed unless the worker still owns a live lease and the kill switch is on.
+
+        Workers must call this immediately before every side effect. This is a
+        guard check, not a fencing token; the eventual sandbox must still make
+        writes transactional or otherwise prevent stale-worker races.
+        """
+        if not isinstance(task_id, str) or not task_id.strip():
+            raise ValueError("task_id is required")
+        if not isinstance(owner, str) or not owner.strip():
+            raise ValueError("owner is required")
+        now = time.time()
+        with self._connect() as db:
+            control = db.execute(
+                "SELECT value FROM runtime_control WHERE key='kill_switch'"
+            ).fetchone()
+            if control is None or control["value"] != "enabled":
+                raise PermissionError("kill switch is disabled; worker side effects are blocked")
+            lease = db.execute(
+                "SELECT 1 FROM task_leases WHERE task_id=? AND lease_owner=? "
+                "AND lease_expires_at>?",
+                (task_id, owner, now),
+            ).fetchone()
+            if lease is None:
+                raise PermissionError("worker does not hold an active lease")
+
     def renew_task_lease(self, task_id: str, owner: str,
                          lease_seconds: int = 300) -> None:
         if not owner.strip() or not 10 <= lease_seconds <= 86400:
