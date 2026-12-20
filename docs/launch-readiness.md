@@ -15,6 +15,7 @@ developer. The default kill switch must remain disabled.
   path denial, and response size bounds.
 - Bounded Gemini text adapter with sanitized quota and authentication failures.
 - Strict JSON task planner that rejects malformed output and protected paths.
+- Data-only patch proposal validator with exact per-task path allowlists, protected-path denial, duplicate-path rejection, UTF-8/NUL checks, and file-count/byte limits; it does not write or execute code.
 - Operator CLI for state, approvals, kill switch, manual planning, and low-level task lease controls (not an autonomous executor).
 - Mocked tests for policy, storage, GitHub read scope, AI adapter, planner, and config.
 
@@ -27,10 +28,9 @@ developer. The default kill switch must remain disabled.
       manager; never put tokens in repository files or CLI arguments.
 - [ ] Approve a narrow source-file allowlist that excludes .osiris_data, .git,
       secrets, credentials, and all unrelated private data.
-- [ ] Implement a provider-neutral AI interface, quota-aware retry/backoff, and
-      structured patch proposal format.
+- [ ] Extend the current provider adapter into a fully provider-neutral interface and add quota-aware retry/backoff. A strict file-update validation boundary now exists, but model-to-patch generation and workspace application are not implemented.
 - [ ] Implement a disposable worker with enforced CPU, memory, process, time,
-      filesystem, and network restrictions. No host shell execution.
+      filesystem, and network restrictions. No host shell execution. The current patch validator is not a sandbox and does not defend against filesystem symlink/race attacks at write time.
 - [x] Enforce the kill switch inside the atomic SQLite task-claim transaction; add direct-call regression tests.
 - [ ] Integrate lease primitives into a supervised worker; add concurrency stress tests,
       idempotency keys, lease fencing tokens, and end-to-end crash-recovery verification.
