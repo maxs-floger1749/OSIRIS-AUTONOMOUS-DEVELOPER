@@ -90,11 +90,14 @@ class GitHubContentsReader:
             raise RuntimeError(f"GitHub read failed with HTTP {exc.code}") from exc
         if not isinstance(payload, dict) or payload.get("type") != "file" or payload.get("encoding") != "base64":
             raise RuntimeError("GitHub returned an unexpected content object")
+        encoded_content = payload.get("content")
+        if not isinstance(encoded_content, str):
+            raise RuntimeError("GitHub content field is missing or invalid")
         try:
-            encoded_content = payload["content"].replace("\\n", "").replace("\\r", "")
+            encoded_content = encoded_content.replace("\n", "").replace("\r", "")
             decoded = base64.b64decode(encoded_content, validate=True)
             if len(decoded) > self._max_bytes:
                 raise RuntimeError("Source file exceeds configured size limit")
             return decoded.decode("utf-8")
-        except (KeyError, ValueError, UnicodeDecodeError) as exc:
+        except (ValueError, UnicodeDecodeError) as exc:
             raise RuntimeError("Approved source file is not valid UTF-8 content") from exc
