@@ -46,6 +46,12 @@ class StateStore:
                     key TEXT PRIMARY KEY,
                     value TEXT NOT NULL
                 );
+                CREATE TABLE IF NOT EXISTS task_leases (
+                    task_id TEXT PRIMARY KEY REFERENCES tasks(task_id) ON DELETE CASCADE,
+                    lease_owner TEXT NOT NULL,
+                    lease_expires_at REAL NOT NULL,
+                    attempt_count INTEGER NOT NULL DEFAULT 1 CHECK(attempt_count > 0)
+                );
                 CREATE TABLE IF NOT EXISTS approvals (
                     approval_id TEXT PRIMARY KEY,
                     action TEXT NOT NULL,
@@ -81,6 +87,106 @@ class StateStore:
                 "SELECT * FROM tasks WHERE status='queued' ORDER BY created_at, task_id LIMIT 1"
             ).fetchone()
             return dict(row) if row else None
+
+    def claim_next_task(self, owner: str, lease_seconds: int = 300,
+                        max_attempts: int = 3) -> dict[str, Any] | None:
+        """Atomically claim one queued task with an expiring lease."""
+        if not owner.strip():
+            raise ValueError("owner is required")
+        if not 10 <= lease_seconds <= 86400:
+            raise ValueError("lease_seconds must be between 10 and 86400")
+        if not 1 <= max_attempts <= 20:
+            raise ValueError("max_attempts must be between 1 and 20")
+        now = time.time()
+        with self._connect() as db:
+            db.execute("BEGIN IMMEDIATE")
+            expired = db.execute(
+                "SELECT task_id, attempt_count FROM task_leases WHERE lease_expires_at <= ?",
+                (now,),
+            ).fetchall()
+            for lease in expired:
+                task_id = lease["task_id"]
+                if lease["attempt_count"] >= max_attempts:
+                    db.execute(
+                        "UPDATE tasks SET status='blocked', updated_at=? WHERE task_id=? "
+                        "AND status='in_progress'", (now, task_id)
+                    )
+                    self._append_event(db, "task_lease_exhausted", {
+                        "task_id": task_id, "attempt_count": lease["attempt_count"]
+                    })
+                else:
+                    db.execute(
+                        "UPDATE tasks SET status='queued', updated_at=? WHERE task_id=? "
+                        "AND status='in_progress'", (now, task_id)
+                    )
+                    self._append_event(db, "task_lease_expired", {"task_id": task_id})
+                db.execute("DELETE FROM task_leases WHERE task_id=?", (task_id,))
+            row = db.execute(
+                "SELECT * FROM tasks WHERE status='queued' ORDER BY created_at, task_id LIMIT 1"
+            ).fetchone()
+            if row is None:
+                return None
+            previous = db.execute(
+                "SELECT attempt_count FROM task_leases WHERE task_id=?", (row["task_id"],)
+            ).fetchone()
+            attempt = (previous["attempt_count"] + 1) if previous else 1
+            db.execute(
+                "UPDATE tasks SET status='in_progress', updated_at=? WHERE task_id=?",
+                (now, row["task_id"]),
+            )
+            db.execute(
+                "INSERT INTO task_leases(task_id,lease_owner,lease_expires_at,attempt_count) "
+                "VALUES(?,?,?,?)",
+                (row["task_id"], owner, now + lease_seconds, attempt),
+            )
+            self._append_event(db, "task_leased", {
+                "task_id": row["task_id"], "owner": owner,
+                "lease_expires_at": now + lease_seconds, "attempt": attempt
+            })
+            result = dict(row)
+            result.update({"status": "in_progress", "lease_owner": owner,
+                           "lease_expires_at": now + lease_seconds,
+                           "attempt_count": attempt})
+            return result
+
+    def renew_task_lease(self, task_id: str, owner: str,
+                         lease_seconds: int = 300) -> None:
+        if not owner.strip() or not 10 <= lease_seconds <= 86400:
+            raise ValueError("valid owner and lease duration are required")
+        now = time.time()
+        with self._connect() as db:
+            cur = db.execute(
+                "UPDATE task_leases SET lease_expires_at=? WHERE task_id=? "
+                "AND lease_owner=? AND lease_expires_at>?",
+                (now + lease_seconds, task_id, owner, now),
+            )
+            if cur.rowcount != 1:
+                raise ValueError("active task lease not found for owner")
+            self._append_event(db, "task_lease_renewed", {
+                "task_id": task_id, "owner": owner,
+                "lease_expires_at": now + lease_seconds
+            })
+
+    def finish_leased_task(self, task_id: str, owner: str,
+                           status: str, note: str = "") -> None:
+        if status not in {"queued", "blocked", "completed", "cancelled"}:
+            raise ValueError("unsupported final task status")
+        now = time.time()
+        with self._connect() as db:
+            cur = db.execute(
+                "SELECT 1 FROM task_leases WHERE task_id=? AND lease_owner=? "
+                "AND lease_expires_at>?", (task_id, owner, now)
+            )
+            if cur.fetchone() is None:
+                raise ValueError("active task lease not found for owner")
+            db.execute(
+                "UPDATE tasks SET status=?, updated_at=? WHERE task_id=?",
+                (status, now, task_id),
+            )
+            db.execute("DELETE FROM task_leases WHERE task_id=?", (task_id,))
+            self._append_event(db, "task_lease_finished", {
+                "task_id": task_id, "owner": owner, "status": status, "note": note
+            })
 
     def set_task_status(self, task_id: str, status: str, note: str = "") -> None:
         allowed = {"queued", "in_progress", "blocked", "completed", "cancelled"}
