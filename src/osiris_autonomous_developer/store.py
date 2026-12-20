@@ -209,21 +209,38 @@ class StateStore:
 
     def finish_leased_task(self, task_id: str, owner: str,
                            status: str, note: str = "") -> None:
+        """Finish a task atomically while the kill switch and lease remain valid."""
         if status not in {"queued", "blocked", "completed", "cancelled"}:
             raise ValueError("unsupported final task status")
+        if not isinstance(task_id, str) or not task_id.strip():
+            raise ValueError("task_id is required")
+        if not isinstance(owner, str) or not owner.strip():
+            raise ValueError("owner is required")
         now = time.time()
         with self._connect() as db:
-            cur = db.execute(
+            db.execute("BEGIN IMMEDIATE")
+            control = db.execute(
+                "SELECT value FROM runtime_control WHERE key='kill_switch'"
+            ).fetchone()
+            if control is None or control["value"] != "enabled":
+                raise PermissionError("kill switch is disabled; task completion is blocked")
+            lease = db.execute(
                 "SELECT 1 FROM task_leases WHERE task_id=? AND lease_owner=? "
                 "AND lease_expires_at>?", (task_id, owner, now)
-            )
-            if cur.fetchone() is None:
-                raise ValueError("active task lease not found for owner")
-            db.execute(
-                "UPDATE tasks SET status=?, updated_at=? WHERE task_id=?",
+            ).fetchone()
+            if lease is None:
+                raise PermissionError("active task lease not found for owner")
+            cur = db.execute(
+                "UPDATE tasks SET status=?, updated_at=? "
+                "WHERE task_id=? AND status='in_progress'",
                 (status, now, task_id),
             )
-            db.execute("DELETE FROM task_leases WHERE task_id=?", (task_id,))
+            if cur.rowcount != 1:
+                raise ValueError("task is not in progress")
+            db.execute(
+                "DELETE FROM task_leases WHERE task_id=? AND lease_owner=?",
+                (task_id, owner),
+            )
             self._append_event(db, "task_lease_finished", {
                 "task_id": task_id, "owner": owner, "status": status, "note": note
             })
