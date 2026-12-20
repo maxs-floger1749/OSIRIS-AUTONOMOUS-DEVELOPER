@@ -10,7 +10,7 @@ import tempfile
 from pathlib import Path
 from typing import Mapping, Callable
 
-from .patch_validation import ValidatedUpdate, validate_file_updates
+from .patch_validation import ValidatedUpdate, ValidationLimits, validate_file_updates
 
 
 class EphemeralWorkspace:
@@ -70,7 +70,7 @@ class EphemeralWorkspace:
 
     def materialize(self, source_files: Mapping[str, str]) -> tuple[str, ...]:
         validated = validate_file_updates(source_files, allowed_paths=self.allowed_paths,
-                                          **self._limits)
+                                          limits=ValidationLimits(**self._limits))
         for update in validated:
             self._write(update, replace=False)
         return tuple(item.path for item in validated)
