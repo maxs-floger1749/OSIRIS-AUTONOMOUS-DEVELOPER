@@ -44,11 +44,13 @@ class LeaseBoundWorker:
     def stage_next(self, *, allowed_paths: set[str] | frozenset[str],
                    source_files: Mapping[str, str],
                    updates: Mapping[str, str]) -> StagedTask | None:
-        task = self.store.claim_next_task(self.owner, self.lease_seconds)
-        if task is None:
-            return None
         workspace = EphemeralWorkspace(allowed_paths)
+        task = None
         try:
+            task = self.store.claim_next_task(self.owner, self.lease_seconds)
+            if task is None:
+                workspace.close()
+                return None
             self.store.assert_active_lease(task["task_id"], self.owner,
                                            task["fencing_token"])
             workspace.materialize(source_files)
@@ -62,6 +64,8 @@ class LeaseBoundWorker:
         except Exception as exc:
             workspace.close()
             try:
+                if task is None:
+                    raise RuntimeError("task claim did not complete")
                 self.store.finish_leased_task(
                     task["task_id"], self.owner, task["fencing_token"], "queued",
                     note=f"staging failed: {type(exc).__name__}",
