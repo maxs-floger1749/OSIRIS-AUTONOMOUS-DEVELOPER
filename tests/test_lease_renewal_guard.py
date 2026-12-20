@@ -19,7 +19,7 @@ class LeaseRenewalGuardTests(unittest.TestCase):
     def test_renewal_is_blocked_by_kill_switch(self):
         self.store.set_enabled(False)
         with self.assertRaises(PermissionError):
-            self.store.renew_task_lease("RENEW-001", "worker-A", 30)
+            self.store.renew_task_lease("RENEW-001", "worker-A", self.task["fencing_token"], 30)
         with self.store._connect() as db:
             row = db.execute(
                 "SELECT lease_expires_at FROM task_leases WHERE task_id='RENEW-001'"
@@ -27,7 +27,7 @@ class LeaseRenewalGuardTests(unittest.TestCase):
         self.assertEqual(row["lease_expires_at"], self.task["lease_expires_at"])
 
     def test_renewal_succeeds_when_enabled(self):
-        self.store.renew_task_lease("RENEW-001", "worker-A", 30)
+        self.store.renew_task_lease("RENEW-001", "worker-A", self.task["fencing_token"], 30)
         with self.store._connect() as db:
             row = db.execute(
                 "SELECT lease_expires_at FROM task_leases WHERE task_id='RENEW-001'"
