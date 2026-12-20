@@ -27,6 +27,12 @@ class PolicyTests(unittest.TestCase):
     def test_safe_path_is_not_protected(self):
         self.assertFalse(is_protected_path("src/module.py"))
 
+    def test_root_and_directory_paths_are_rejected(self):
+        for path in ("", ".", "src/"):
+            with self.subTest(path=path):
+                with self.assertRaises(ValueError):
+                    normalize_repo_path(path)
+
     def test_parent_traversal_is_rejected(self):
         with self.assertRaises(ValueError):
             normalize_repo_path("src/../../.osiris_data")
