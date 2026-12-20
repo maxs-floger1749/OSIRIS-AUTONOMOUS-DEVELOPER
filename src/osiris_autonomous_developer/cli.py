@@ -34,6 +34,21 @@ def main() -> int:
     add.add_argument("title")
     control = sub.add_parser("kill-switch")
     control.add_argument("state", choices=("on", "off"))
+    lease = sub.add_parser("lease")
+    lease_sub = lease.add_subparsers(dest="lease_command", required=True)
+    lease_claim = lease_sub.add_parser("claim")
+    lease_claim.add_argument("--owner", required=True)
+    lease_claim.add_argument("--seconds", type=int, default=300)
+    lease_claim.add_argument("--max-attempts", type=int, default=3)
+    lease_renew = lease_sub.add_parser("renew")
+    lease_renew.add_argument("task_id")
+    lease_renew.add_argument("--owner", required=True)
+    lease_renew.add_argument("--seconds", type=int, default=300)
+    lease_finish = lease_sub.add_parser("finish")
+    lease_finish.add_argument("task_id")
+    lease_finish.add_argument("status", choices=("queued", "blocked", "completed", "cancelled"))
+    lease_finish.add_argument("--owner", required=True)
+    lease_finish.add_argument("--note", default="")
     approval = sub.add_parser("approval")
     approval_sub = approval.add_subparsers(dest="approval_command", required=True)
     approval_request = approval_sub.add_parser("request")
@@ -74,6 +89,18 @@ def main() -> int:
     elif args.command == "kill-switch":
         store.set_enabled(args.state == "on")
         print(f"Autonomous cycle enabled: {args.state == 'on'}")
+    elif args.command == "lease":
+        if args.lease_command == "claim":
+            if not store.is_enabled():
+                parser.error("kill switch is disabled; enable it before claiming tasks")
+            task = store.claim_next_task(args.owner, args.seconds, args.max_attempts)
+            print(json.dumps(task, indent=2))
+        elif args.lease_command == "renew":
+            store.renew_task_lease(args.task_id, args.owner, args.seconds)
+            print(f"Lease renewed: {args.task_id}")
+        else:
+            store.finish_leased_task(args.task_id, args.owner, args.status, args.note)
+            print(f"Task {args.task_id}: {args.status}")
     elif args.command == "approval":
         if args.approval_command == "request":
             details = json.loads(args.details)
