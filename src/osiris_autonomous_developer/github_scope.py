@@ -8,6 +8,7 @@ from __future__ import annotations
 import base64
 import json
 import os
+import re
 import urllib.error
 import urllib.request
 from dataclasses import dataclass
@@ -33,7 +34,7 @@ class GitHubReadConfig:
         ref = os.environ.get("OSIRIS_TARGET_REF", "main").strip()
         raw = os.environ.get("OSIRIS_ALLOWED_SOURCE_PATHS", "")
         paths = frozenset(normalize_repo_path(p.strip()) for p in raw.split(",") if p.strip())
-        if not repository or "/" not in repository or repository.startswith("/") or ".." in repository:
+        if not re.fullmatch(r"[A-Za-z0-9_.-]{1,100}/[A-Za-z0-9_.-]{1,100}", repository):
             raise ValueError("OSIRIS_TARGET_REPOSITORY must be owner/repository")
         if not ref or ref.startswith("-") or ".." in ref:
             raise ValueError("OSIRIS_TARGET_REF is invalid")
@@ -87,10 +88,11 @@ class GitHubContentsReader:
                 payload = json.loads(raw.decode("utf-8"))
         except urllib.error.HTTPError as exc:
             raise RuntimeError(f"GitHub read failed with HTTP {exc.code}") from exc
-        if payload.get("type") != "file" or payload.get("encoding") != "base64":
+        if not isinstance(payload, dict) or payload.get("type") != "file" or payload.get("encoding") != "base64":
             raise RuntimeError("GitHub returned an unexpected content object")
         try:
-            decoded = base64.b64decode(payload["content"], validate=False)
+            encoded_content = payload["content"].replace("\\n", "").replace("\\r", "")
+            decoded = base64.b64decode(encoded_content, validate=True)
             if len(decoded) > self._max_bytes:
                 raise RuntimeError("Source file exceeds configured size limit")
             return decoded.decode("utf-8")
