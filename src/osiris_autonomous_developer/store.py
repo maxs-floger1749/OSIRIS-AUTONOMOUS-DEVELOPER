@@ -104,6 +104,11 @@ class StateStore:
         now = time.time()
         with self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
+            control = db.execute(
+                "SELECT value FROM runtime_control WHERE key='kill_switch'"
+            ).fetchone()
+            if control is None or control["value"] != "enabled":
+                raise PermissionError("kill switch is disabled; task claims are blocked")
             expired = db.execute(
                 "SELECT task_id, attempt_count FROM task_leases WHERE lease_expires_at <= ?",
                 (now,),
