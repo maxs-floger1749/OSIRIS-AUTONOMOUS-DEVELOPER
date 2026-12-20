@@ -21,7 +21,7 @@ developer. The default kill switch must remain disabled.
 
 ## Required before launch
 
-- [ ] Obtain a successful test run for the current HEAD on a working CI runner or verified local host. The last user-confirmed local run covered 32 tests before the lease changes; subsequent CI runs #62 and #65 failed and GitHub did not expose job logs.
+- [ ] Obtain a successful test run for the current HEAD on a working CI runner or verified local host. The last user-confirmed local run covered 32 tests before the lease changes; subsequent CI runs #62, #65, and #80–#82 failed; GitHub returned no job steps or downloadable logs, so the cause remains undiagnosed.
 - [ ] Review all source and security tests; add tests for audit tampering,
       concurrent approvals, malformed GitHub responses, and provider error cases.
 - [ ] Provision a least-privilege GitHub App installation token through a secret
