@@ -177,7 +177,7 @@ class StateStore:
                            "attempt_count": attempt, "fencing_token": fencing_token})
             return result
 
-    def assert_active_lease(self, task_id: str, owner: str) -> None:
+    def assert_active_lease(self, task_id: str, owner: str, fencing_token: int) -> None:
         """Fail closed unless the worker still owns a live lease and the kill switch is on.
 
         Workers must call this immediately before every side effect. This is a
@@ -188,6 +188,8 @@ class StateStore:
             raise ValueError("task_id is required")
         if not isinstance(owner, str) or not owner.strip():
             raise ValueError("owner is required")
+        if not isinstance(fencing_token, int) or fencing_token < 1:
+            raise ValueError("a positive fencing_token is required")
         now = time.time()
         with self._connect() as db:
             control = db.execute(
@@ -197,16 +199,18 @@ class StateStore:
                 raise PermissionError("kill switch is disabled; worker side effects are blocked")
             lease = db.execute(
                 "SELECT 1 FROM task_leases WHERE task_id=? AND lease_owner=? "
-                "AND lease_expires_at>?",
-                (task_id, owner, now),
+                "AND fencing_token=? AND lease_expires_at>?",
+                (task_id, owner, fencing_token, now),
             ).fetchone()
             if lease is None:
                 raise PermissionError("worker does not hold an active lease")
 
-    def renew_task_lease(self, task_id: str, owner: str,
+    def renew_task_lease(self, task_id: str, owner: str, fencing_token: int,
                          lease_seconds: int = 300) -> None:
         if not owner.strip() or not 10 <= lease_seconds <= 86400:
             raise ValueError("valid owner and lease duration are required")
+        if not isinstance(fencing_token, int) or fencing_token < 1:
+            raise ValueError("a positive fencing_token is required")
         now = time.time()
         with self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
@@ -215,8 +219,8 @@ class StateStore:
                 raise PermissionError("kill switch is disabled; lease renewal is blocked")
             cur = db.execute(
                 "UPDATE task_leases SET lease_expires_at=? WHERE task_id=? "
-                "AND lease_owner=? AND lease_expires_at>?",
-                (now + lease_seconds, task_id, owner, now),
+                "AND lease_owner=? AND fencing_token=? AND lease_expires_at>?",
+                (now + lease_seconds, task_id, owner, fencing_token, now),
             )
             if cur.rowcount != 1:
                 raise ValueError("active task lease not found for owner")
@@ -225,7 +229,7 @@ class StateStore:
                 "lease_expires_at": now + lease_seconds
             })
 
-    def finish_leased_task(self, task_id: str, owner: str,
+    def finish_leased_task(self, task_id: str, owner: str, fencing_token: int,
                            status: str, note: str = "") -> None:
         """Finish a task atomically while the kill switch and lease remain valid."""
         if status not in {"queued", "blocked", "completed", "cancelled"}:
@@ -234,6 +238,8 @@ class StateStore:
             raise ValueError("task_id is required")
         if not isinstance(owner, str) or not owner.strip():
             raise ValueError("owner is required")
+        if not isinstance(fencing_token, int) or fencing_token < 1:
+            raise ValueError("a positive fencing_token is required")
         now = time.time()
         with self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
@@ -244,7 +250,8 @@ class StateStore:
                 raise PermissionError("kill switch is disabled; task completion is blocked")
             lease = db.execute(
                 "SELECT 1 FROM task_leases WHERE task_id=? AND lease_owner=? "
-                "AND lease_expires_at>?", (task_id, owner, now)
+                "AND fencing_token=? AND lease_expires_at>?",
+                (task_id, owner, fencing_token, now)
             ).fetchone()
             if lease is None:
                 raise PermissionError("active task lease not found for owner")
@@ -256,8 +263,8 @@ class StateStore:
             if cur.rowcount != 1:
                 raise ValueError("task is not in progress")
             db.execute(
-                "DELETE FROM task_leases WHERE task_id=? AND lease_owner=?",
-                (task_id, owner),
+                "DELETE FROM task_leases WHERE task_id=? AND lease_owner=? AND fencing_token=?",
+                (task_id, owner, fencing_token),
             )
             self._append_event(db, "task_lease_finished", {
                 "task_id": task_id, "owner": owner, "status": status, "note": note
