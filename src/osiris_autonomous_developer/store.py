@@ -47,7 +47,7 @@ class StateStore:
                     value TEXT NOT NULL
                 );
                 INSERT OR IGNORE INTO runtime_control(key, value)
-                    VALUES ('kill_switch', 'enabled');
+                    VALUES ('kill_switch', 'disabled');
             """)
 
     def add_task(self, task_id: str, title: str, details: dict[str, Any] | None = None) -> None:
