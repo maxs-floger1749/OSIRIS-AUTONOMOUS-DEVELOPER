@@ -37,6 +37,16 @@ class StoreTests(unittest.TestCase):
                          ["task_queued", "runtime_control_changed"])
         self.assertEqual(events[1]["previous_hash"], events[0]["event_hash"])
 
+    def test_approval_requires_explicit_one_time_decision(self):
+        self.store.request_approval("A-001", "architecture_change", {"area": "core"})
+        pending = self.store.list_approvals("pending")
+        self.assertEqual(len(pending), 1)
+        self.store.decide_approval("A-001", True, "human-operator", "Reviewed")
+        self.assertEqual(self.store.list_approvals("approved")[0]["decided_by"],
+                         "human-operator")
+        with self.assertRaises(ValueError):
+            self.store.decide_approval("A-001", False, "human-operator")
+
     def test_audit_chain_verifies(self):
         self.store.add_task("T-004", "Integrity check")
         self.store.set_enabled(False)
