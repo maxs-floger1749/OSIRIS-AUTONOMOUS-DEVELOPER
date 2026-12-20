@@ -46,6 +46,10 @@ class StateStore:
                     key TEXT PRIMARY KEY,
                     value TEXT NOT NULL
                 );
+                CREATE TABLE IF NOT EXISTS task_attempts (
+                    task_id TEXT PRIMARY KEY REFERENCES tasks(task_id) ON DELETE CASCADE,
+                    attempt_count INTEGER NOT NULL CHECK(attempt_count > 0)
+                );
                 CREATE TABLE IF NOT EXISTS task_leases (
                     task_id TEXT PRIMARY KEY REFERENCES tasks(task_id) ON DELETE CASCADE,
                     lease_owner TEXT NOT NULL,
@@ -127,9 +131,14 @@ class StateStore:
             if row is None:
                 return None
             previous = db.execute(
-                "SELECT attempt_count FROM task_leases WHERE task_id=?", (row["task_id"],)
+                "SELECT attempt_count FROM task_attempts WHERE task_id=?", (row["task_id"],)
             ).fetchone()
             attempt = (previous["attempt_count"] + 1) if previous else 1
+            db.execute(
+                "INSERT INTO task_attempts(task_id,attempt_count) VALUES(?,?) "
+                "ON CONFLICT(task_id) DO UPDATE SET attempt_count=excluded.attempt_count",
+                (row["task_id"], attempt),
+            )
             db.execute(
                 "UPDATE tasks SET status='in_progress', updated_at=? WHERE task_id=?",
                 (now, row["task_id"]),
