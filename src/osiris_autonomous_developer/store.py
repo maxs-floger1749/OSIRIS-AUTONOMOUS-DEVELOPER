@@ -54,7 +54,8 @@ class StateStore:
                     task_id TEXT PRIMARY KEY REFERENCES tasks(task_id) ON DELETE CASCADE,
                     lease_owner TEXT NOT NULL,
                     lease_expires_at REAL NOT NULL,
-                    attempt_count INTEGER NOT NULL DEFAULT 1 CHECK(attempt_count > 0)
+                    attempt_count INTEGER NOT NULL DEFAULT 1 CHECK(attempt_count > 0),
+                    fencing_token INTEGER NOT NULL DEFAULT 0 CHECK(fencing_token >= 0)
                 );
                 CREATE TABLE IF NOT EXISTS approvals (
                     approval_id TEXT PRIMARY KEY,
@@ -69,7 +70,12 @@ class StateStore:
                 );
                 INSERT OR IGNORE INTO runtime_control(key, value)
                     VALUES ('kill_switch', 'disabled');
+                INSERT OR IGNORE INTO runtime_control(key, value)
+                    VALUES ('next_fencing_token', '0');
             """)
+            columns = {row['name'] for row in db.execute('PRAGMA table_info(task_leases)')}
+            if 'fencing_token' not in columns:
+                db.execute('ALTER TABLE task_leases ADD COLUMN fencing_token INTEGER NOT NULL DEFAULT 0')
 
     def add_task(self, task_id: str, title: str, details: dict[str, Any] | None = None) -> None:
         if not task_id.strip() or not title.strip():
@@ -148,10 +154,18 @@ class StateStore:
                 "UPDATE tasks SET status='in_progress', updated_at=? WHERE task_id=?",
                 (now, row["task_id"]),
             )
+            token_row = db.execute(
+                "SELECT value FROM runtime_control WHERE key='next_fencing_token'"
+            ).fetchone()
+            fencing_token = int(token_row["value"]) + 1
             db.execute(
-                "INSERT INTO task_leases(task_id,lease_owner,lease_expires_at,attempt_count) "
-                "VALUES(?,?,?,?)",
-                (row["task_id"], owner, now + lease_seconds, attempt),
+                "UPDATE runtime_control SET value=? WHERE key='next_fencing_token'",
+                (str(fencing_token),),
+            )
+            db.execute(
+                "INSERT INTO task_leases(task_id,lease_owner,lease_expires_at,attempt_count,fencing_token) "
+                "VALUES(?,?,?,?,?)",
+                (row["task_id"], owner, now + lease_seconds, attempt, fencing_token),
             )
             self._append_event(db, "task_leased", {
                 "task_id": row["task_id"], "owner": owner,
@@ -160,7 +174,7 @@ class StateStore:
             result = dict(row)
             result.update({"status": "in_progress", "lease_owner": owner,
                            "lease_expires_at": now + lease_seconds,
-                           "attempt_count": attempt})
+                           "attempt_count": attempt, "fencing_token": fencing_token})
             return result
 
     def assert_active_lease(self, task_id: str, owner: str) -> None:
