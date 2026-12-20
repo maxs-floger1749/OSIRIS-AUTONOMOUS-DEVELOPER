@@ -18,8 +18,9 @@ class FakeResponse:
         return self
     def __exit__(self, *args):
         return False
-    def read(self):
-        return json.dumps(self.payload).encode()
+    def read(self, size=-1):
+        raw = json.dumps(self.payload).encode()
+        return raw if size < 0 else raw[:size]
 
 
 class GitHubScopeTests(unittest.TestCase):
