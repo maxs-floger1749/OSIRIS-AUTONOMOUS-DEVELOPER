@@ -46,6 +46,17 @@ class StateStore:
                     key TEXT PRIMARY KEY,
                     value TEXT NOT NULL
                 );
+                CREATE TABLE IF NOT EXISTS approvals (
+                    approval_id TEXT PRIMARY KEY,
+                    action TEXT NOT NULL,
+                    details_json TEXT NOT NULL,
+                    status TEXT NOT NULL CHECK(status IN
+                      ('pending','approved','rejected','expired')),
+                    requested_at REAL NOT NULL,
+                    decided_at REAL,
+                    decided_by TEXT,
+                    decision_note TEXT NOT NULL DEFAULT ''
+                );
                 INSERT OR IGNORE INTO runtime_control(key, value)
                     VALUES ('kill_switch', 'disabled');
             """)
@@ -85,6 +96,51 @@ class StateStore:
                 raise KeyError(task_id)
             self._append_event(db, "task_status_changed",
                                {"task_id": task_id, "status": status, "note": note})
+
+    def request_approval(self, approval_id: str, action: str,
+                         details: dict[str, Any]) -> None:
+        if not approval_id.strip() or not action.strip():
+            raise ValueError("approval_id and action are required")
+        now = time.time()
+        payload = {"approval_id": approval_id, "action": action}
+        with self._connect() as db:
+            db.execute(
+                "INSERT INTO approvals(approval_id,action,details_json,status,requested_at) "
+                "VALUES(?,?,?,'pending',?)",
+                (approval_id, action, json.dumps(details, sort_keys=True), now),
+            )
+            self._append_event(db, "approval_requested", payload)
+
+    def decide_approval(self, approval_id: str, approved: bool,
+                        decided_by: str, note: str = "") -> None:
+        if not decided_by.strip():
+            raise ValueError("decided_by is required")
+        status = "approved" if approved else "rejected"
+        with self._connect() as db:
+            cur = db.execute(
+                "UPDATE approvals SET status=?, decided_at=?, decided_by=?, "
+                "decision_note=? WHERE approval_id=? AND status='pending'",
+                (status, time.time(), decided_by, note, approval_id),
+            )
+            if cur.rowcount != 1:
+                raise ValueError("approval does not exist or is no longer pending")
+            self._append_event(db, "approval_decided", {
+                "approval_id": approval_id, "status": status,
+                "decided_by": decided_by, "note": note,
+            })
+
+    def list_approvals(self, status: str | None = None) -> list[dict[str, Any]]:
+        with self._connect() as db:
+            if status is None:
+                rows = db.execute("SELECT * FROM approvals ORDER BY requested_at")
+            else:
+                if status not in {"pending", "approved", "rejected", "expired"}:
+                    raise ValueError("unsupported approval status")
+                rows = db.execute(
+                    "SELECT * FROM approvals WHERE status=? ORDER BY requested_at",
+                    (status,),
+                )
+            return [dict(row) for row in rows]
 
     def is_enabled(self) -> bool:
         with self._connect() as db:
