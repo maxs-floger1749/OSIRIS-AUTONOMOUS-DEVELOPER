@@ -35,7 +35,7 @@ class AIEngineTests(unittest.TestCase):
         self.assertEqual(provider.generate("Analyze this task"), "proposal only")
         self.assertEqual(requests[0].method, "POST")
         self.assertNotIn("fake-key", requests[0].full_url)
-        self.assertEqual(requests[0].get_header("X-goog-api-key"), "fake-key")
+        self.assertEqual(requests[0].get_header("x-goog-api-key"), "fake-key")
 
     def test_rejects_empty_prompt(self):
         provider = GeminiTextProvider(AIConfig("gemini", "gemini-2.5-flash"),
