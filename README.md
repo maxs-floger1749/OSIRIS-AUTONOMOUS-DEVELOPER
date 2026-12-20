@@ -34,3 +34,23 @@ python -m unittest discover -s tests -v
 ```
 
 See [architecture](docs/architecture.md), [roadmap](roadmap/MASTER_ROADMAP.md), and [approval rules](policies/approval_rules.json).
+
+
+## Run the operator container
+
+The container image runs as a non-root user, runs unit tests during build, and
+defaults to a read-only operator status command. It does not start autonomous
+execution.
+
+```bash
+docker compose build
+docker compose run --rm osiris-operator init
+docker compose run --rm osiris-operator status
+docker compose run --rm osiris-operator doctor
+```
+
+The `doctor` command currently exits with status 2 because unattended execution
+is intentionally blocked by missing production controls. The named Docker
+volume preserves SQLite state between runs. Keep the kill switch off and do not
+mount protected OSIRIS data into this container. See
+[operations](docs/operations.md) for deployment details and the current gates.
