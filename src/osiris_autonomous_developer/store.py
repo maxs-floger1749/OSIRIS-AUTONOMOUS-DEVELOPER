@@ -195,6 +195,10 @@ class StateStore:
             raise ValueError("valid owner and lease duration are required")
         now = time.time()
         with self._connect() as db:
+            db.execute("BEGIN IMMEDIATE")
+            control = db.execute("SELECT value FROM runtime_control WHERE key='kill_switch'").fetchone()
+            if control is None or control["value"] != "enabled":
+                raise PermissionError("kill switch is disabled; lease renewal is blocked")
             cur = db.execute(
                 "UPDATE task_leases SET lease_expires_at=? WHERE task_id=? "
                 "AND lease_owner=? AND lease_expires_at>?",
