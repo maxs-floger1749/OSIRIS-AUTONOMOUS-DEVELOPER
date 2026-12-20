@@ -70,29 +70,37 @@ def main() -> int:
         print(f"Initialized state database: {args.db}")
     elif args.command == "doctor":
         from .config import RuntimeConfig
-        cfg = RuntimeConfig.from_env()
+        try:
+            cfg = RuntimeConfig.from_env()
+            config_error = None
+        except ValueError as exc:
+            cfg = None
+            config_error = str(exc)
         checks = {
-            "configuration_valid": True,
-            "state_directory": str(cfg.state_dir),
+            "configuration_valid": cfg is not None,
+            "state_directory": str(cfg.state_dir) if cfg else str(args.db.parent),
             "audit_chain_valid": store.verify_audit_chain(),
             "kill_switch_disabled": not store.is_enabled(),
-            "autonomous_execution_disabled": not cfg.autonomous_enabled,
+            "autonomous_execution_disabled": cfg is not None and not cfg.autonomous_enabled,
             "worker_executor_available": False,
             "sandbox_available": False,
             "authenticated_approval_channel": False,
             "github_patch_and_pr_pipeline": False,
         }
-        blockers = [key for key, value in checks.items()
-                    if key in {"audit_chain_valid", "kill_switch_disabled",
-                               "autonomous_execution_disabled"} and value is not True]
+        blockers = [key for key in ("configuration_valid", "audit_chain_valid",
+                                    "kill_switch_disabled", "autonomous_execution_disabled")
+                    if checks[key] is not True]
         blockers.extend(key for key in ("worker_executor_available", "sandbox_available",
                                         "authenticated_approval_channel",
                                         "github_patch_and_pr_pipeline") if not checks[key])
-        print(json.dumps({
+        result = {
             "status": "operator_only_ready" if not blockers else "not_ready_for_autonomous_execution",
             "checks": checks,
             "blockers": blockers,
-        }, indent=2))
+        }
+        if config_error:
+            result["configuration_error"] = config_error
+        print(json.dumps(result, indent=2))
         return 0 if not blockers else 2
     elif args.command == "status":
         print(json.dumps({
