@@ -50,6 +50,7 @@ def main() -> int:
             "enabled": store.is_enabled(),
             "next_task": store.next_queued_task(),
             "audit_event_count": len(store.audit_events()),
+            "audit_chain_valid": store.verify_audit_chain(),
         }, indent=2))
     elif args.command == "cycle":
         result = Orchestrator(store).run_one_cycle()
@@ -71,7 +72,7 @@ def main() -> int:
             store.decide_approval(
                 args.approval_id, args.decision == "approve", args.by, args.note
             )
-            print(f"Approval {args.approval_id}: {args.decision}d")
+            print(f"Approval {args.approval_id}: { 'approved' if args.decision == 'approve' else 'rejected' }")
         else:
             print(json.dumps(store.list_approvals(args.status), indent=2))
     return 0
