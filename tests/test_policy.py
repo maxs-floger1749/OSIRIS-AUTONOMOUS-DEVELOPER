@@ -39,7 +39,8 @@ class PolicyTests(unittest.TestCase):
             with self.subTest(path=repr(path)):
                 with self.assertRaises(ValueError):
                     normalize_repo_path(path)
-\n    def test_parent_traversal_is_rejected(self):
+
+    def test_parent_traversal_is_rejected(self):
         with self.assertRaises(ValueError):
             normalize_repo_path("src/../../.osiris_data")
 
