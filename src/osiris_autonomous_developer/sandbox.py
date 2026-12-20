@@ -70,7 +70,7 @@ class EphemeralWorkspace:
 
     def materialize(self, source_files: Mapping[str, str]) -> tuple[str, ...]:
         validated = validate_file_updates(source_files, allowed_paths=self.allowed_paths,
-                                          limits=ValidationLimits(**self._limits))
+                                          limits=ValidationLimits(limits=ValidationLimits(**self._limits)))
         for update in validated:
             self._write(update, replace=False)
         return tuple(item.path for item in validated)
@@ -79,7 +79,7 @@ class EphemeralWorkspace:
                       lease_guard: Callable[[], None]) -> tuple[str, ...]:
         """Apply validated text updates, checking the lease immediately per file."""
         validated = validate_file_updates(updates, allowed_paths=self.allowed_paths,
-                                          **self._limits)
+                                          limits=ValidationLimits(**self._limits))
         if not callable(lease_guard):
             raise ValueError("lease_guard callback is required")
         for update in validated:
@@ -89,7 +89,7 @@ class EphemeralWorkspace:
 
     def read_text(self, path: str) -> str:
         validated = validate_file_updates({path: ""}, allowed_paths=self.allowed_paths,
-                                          **self._limits)
+                                          limits=ValidationLimits(**self._limits))
         normalized = validated[0].path
         parts = normalized.split("/")
         directory_fd = os.open(self.root, os.O_RDONLY | getattr(os, "O_DIRECTORY", 0))
