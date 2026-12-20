@@ -52,3 +52,19 @@ worker, durable approval workflow, PR publishing, scheduler/leases, monitoring,
 or cloud secret provisioning. The orchestrator remains scheduling-only. Keep
 autonomous execution disabled until these are implemented and independently
 verified.
+
+
+## Human approval ledger
+
+Approval requests and decisions are stored in SQLite and appended to the hash-linked
+audit log. A decision is one-time: only a pending request can be approved or rejected.
+
+```bash
+python -m osiris_autonomous_developer approval request A-100 architecture_change --details '{"scope":"review"}'
+python -m osiris_autonomous_developer approval list --status pending
+python -m osiris_autonomous_developer approval decide A-100 approve --by operator --note "Reviewed"
+```
+
+The ledger records operator-supplied identity text; it is not an authentication
+system. Production deployment must connect this to authenticated operator
+identity and a secure approval channel before relying on approvals for access.
