@@ -71,6 +71,7 @@ class TaskPlanner:
         verification = string_list("verification", self.max_steps)
         risks = string_list("risks", self.max_steps)
         safe_files = []
+        seen_files = set()
         for path in files:
             try:
                 normalized = normalize_repo_path(path)
@@ -80,6 +81,9 @@ class TaskPlanner:
                 raise PlanningError("AI plan proposed a protected path")
             if normalized != path:
                 raise PlanningError("AI plan paths must already be normalized")
+            if normalized in seen_files:
+                raise PlanningError("AI plan contains duplicate file paths")
+            seen_files.add(normalized)
             safe_files.append(normalized)
         return TaskPlan(data["summary"].strip(), steps, tuple(safe_files),
                         verification, risks)
