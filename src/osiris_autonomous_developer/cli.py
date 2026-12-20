@@ -23,6 +23,7 @@ def main() -> int:
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("init")
     sub.add_parser("status")
+    sub.add_parser("doctor", help="run a fail-closed launch preflight")
     sub.add_parser("cycle")
     plan = sub.add_parser("plan")
     plan.add_argument("task_id")
@@ -67,6 +68,32 @@ def main() -> int:
     store = StateStore(args.db)
     if args.command == "init":
         print(f"Initialized state database: {args.db}")
+    elif args.command == "doctor":
+        from .config import RuntimeConfig
+        cfg = RuntimeConfig.from_env()
+        checks = {
+            "configuration_valid": True,
+            "state_directory": str(cfg.state_dir),
+            "audit_chain_valid": store.verify_audit_chain(),
+            "kill_switch_disabled": not store.is_enabled(),
+            "autonomous_execution_disabled": not cfg.autonomous_enabled,
+            "worker_executor_available": False,
+            "sandbox_available": False,
+            "authenticated_approval_channel": False,
+            "github_patch_and_pr_pipeline": False,
+        }
+        blockers = [key for key, value in checks.items()
+                    if key in {"audit_chain_valid", "kill_switch_disabled",
+                               "autonomous_execution_disabled"} and value is not True]
+        blockers.extend(key for key in ("worker_executor_available", "sandbox_available",
+                                        "authenticated_approval_channel",
+                                        "github_patch_and_pr_pipeline") if not checks[key])
+        print(json.dumps({
+            "status": "operator_only_ready" if not blockers else "not_ready_for_autonomous_execution",
+            "checks": checks,
+            "blockers": blockers,
+        }, indent=2))
+        return 0 if not blockers else 2
     elif args.command == "status":
         print(json.dumps({
             "enabled": store.is_enabled(),
