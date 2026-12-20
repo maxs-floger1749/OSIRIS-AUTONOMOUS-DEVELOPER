@@ -18,9 +18,10 @@ This roadmap is controlled by the repository owner. The agent may propose change
 
 ## M2 — AI planning and patch proposals
 - [ ] Define provider-neutral AI interface.
-- [ ] Add Gemini adapter with quota-aware backoff.
-- [ ] Require structured task plans and patch proposals.
-- [ ] Validate patch paths, size, and scope before application.
+- [x] Add bounded Gemini text adapter with sanitized quota errors (backoff still pending).
+- [x] Require strict structured task plans; reject malformed output and protected paths.
+- [ ] Add patch proposal schema and validate patch size/scope before application.
+- [ ] Integrate planner with an approved source-context workflow.
 
 ## M3 — Isolated verification
 - [ ] Build disposable test worker.
