@@ -63,14 +63,13 @@ class LeaseBoundWorker:
                               task["fencing_token"], workspace, changed)
         except Exception as exc:
             workspace.close()
-            try:
-                if task is None:
-                    raise RuntimeError("task claim did not complete")
-                self.store.finish_leased_task(
-                    task["task_id"], self.owner, task["fencing_token"], "queued",
-                    note=f"staging failed: {type(exc).__name__}",
-                )
-            except (PermissionError, ValueError):
-                # Expired leases and a tripped kill switch use normal recovery.
-                pass
+            if task is not None:
+                try:
+                    self.store.finish_leased_task(
+                        task["task_id"], self.owner, task["fencing_token"], "queued",
+                        note=f"staging failed: {type(exc).__name__}",
+                    )
+                except (PermissionError, ValueError):
+                    # Expired leases and a tripped kill switch use normal recovery.
+                    pass
             raise
