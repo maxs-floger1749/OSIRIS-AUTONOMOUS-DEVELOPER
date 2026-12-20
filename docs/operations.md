@@ -126,10 +126,10 @@ task is requeued; once its persisted attempt budget is exhausted it becomes
 blocked for operator review. Do not mark tasks completed without recorded
 verification evidence.
 
-The kill switch is enforced again inside the SQLite `BEGIN IMMEDIATE` claim
-transaction, not only in the CLI. A caller that bypasses the CLI cannot claim
-queued work while the switch is disabled. The same switch is checked atomically
-when finishing a leased task. Both boundaries have direct-call regression tests.
+The kill switch is enforced inside SQLite `BEGIN IMMEDIATE` transactions
+when claiming, renewing, and finishing leases, not only in the CLI. Direct API
+calls cannot renew or finish a lease while the switch is disabled. Regression
+tests cover the disabled-switch renewal path and atomic finish conditions.
 
 
 ## Worker side-effect guard
