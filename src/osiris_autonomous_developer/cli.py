@@ -46,7 +46,7 @@ def main() -> int:
     approval_decide.add_argument("--by", required=True)
     approval_decide.add_argument("--note", default="")
     approval_list = approval_sub.add_parser("list")
-    approval_list.add_argument("--status", choices=("pending", "approved", "rejected", "expired"))
+    approval_list.add_argument("--status", choices=("pending", "approved", "rejected", "expired", "consumed"))
     args = parser.parse_args()
 
     store = StateStore(args.db)
