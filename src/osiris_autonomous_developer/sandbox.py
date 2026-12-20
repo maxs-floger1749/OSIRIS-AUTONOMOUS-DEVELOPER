@@ -19,6 +19,8 @@ class EphemeralWorkspace:
                  max_total_bytes: int = 2_000_000):
         if not isinstance(allowed_paths, (set, frozenset)) or not allowed_paths:
             raise ValueError("an explicit non-empty path allowlist is required")
+        if not hasattr(os, "O_NOFOLLOW") or not hasattr(os, "O_DIRECTORY"):
+            raise NotImplementedError("platform lacks required no-follow directory primitives")
         self.allowed_paths = frozenset(allowed_paths)
         self._limits = dict(max_files=max_files, max_file_bytes=max_file_bytes,
                             max_total_bytes=max_total_bytes)
