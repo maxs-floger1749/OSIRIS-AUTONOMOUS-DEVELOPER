@@ -37,6 +37,11 @@ class StoreTests(unittest.TestCase):
                          ["task_queued", "runtime_control_changed"])
         self.assertEqual(events[1]["previous_hash"], events[0]["event_hash"])
 
+    def test_audit_chain_verifies(self):
+        self.store.add_task("T-004", "Integrity check")
+        self.store.set_enabled(False)
+        self.assertTrue(self.store.verify_audit_chain())
+
     def test_duplicate_task_is_rejected(self):
         self.store.add_task("T-003", "One")
         with self.assertRaises(Exception):
