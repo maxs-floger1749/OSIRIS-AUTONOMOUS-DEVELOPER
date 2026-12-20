@@ -18,26 +18,26 @@ class WorkerLeaseGuardTests(unittest.TestCase):
         self.temp.cleanup()
 
     def test_active_owner_passes_guard(self):
-        self.store.assert_active_lease("WORK-001", "worker-A")
+        self.store.assert_active_lease("WORK-001", "worker-A", self.task["fencing_token"])
 
     def test_wrong_owner_is_rejected(self):
         with self.assertRaises(PermissionError):
-            self.store.assert_active_lease("WORK-001", "worker-B")
+            self.store.assert_active_lease("WORK-001", "worker-B", self.task["fencing_token"])
 
     def test_kill_switch_blocks_even_a_live_lease(self):
         self.store.set_enabled(False)
         with self.assertRaises(PermissionError):
-            self.store.assert_active_lease("WORK-001", "worker-A")
+            self.store.assert_active_lease("WORK-001", "worker-A", self.task["fencing_token"])
 
     def test_expired_lease_is_rejected(self):
         with patch("osiris_autonomous_developer.store.time.time",
                    return_value=self.task["lease_expires_at"] + 1):
             with self.assertRaises(PermissionError):
-                self.store.assert_active_lease("WORK-001", "worker-A")
+                self.store.assert_active_lease("WORK-001", "worker-A", self.task["fencing_token"])
 
     def test_missing_task_lease_is_rejected(self):
         with self.assertRaises(PermissionError):
-            self.store.assert_active_lease("missing", "worker-A")
+            self.store.assert_active_lease("missing", "worker-A", self.task["fencing_token"])
 
 
 if __name__ == "__main__":
