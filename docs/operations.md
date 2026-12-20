@@ -118,13 +118,18 @@ python -m osiris_autonomous_developer lease finish TASK-ID completed --owner wor
 ```
 
 A worker must renew its lease before expiry and finish only with its own active
-lease. An expired task is requeued; once its persisted attempt budget is
-exhausted it becomes blocked for operator review. Do not mark tasks completed
-without recorded verification evidence.
+lease. Completion now runs in a SQLite `BEGIN IMMEDIATE` transaction and checks
+the kill switch and unexpired owner-scoped lease again before changing task
+state. This closes the check-then-finish race within the state database; it is
+not a fencing token for external filesystem or network side effects. An expired
+task is requeued; once its persisted attempt budget is exhausted it becomes
+blocked for operator review. Do not mark tasks completed without recorded
+verification evidence.
 
 The kill switch is enforced again inside the SQLite `BEGIN IMMEDIATE` claim
 transaction, not only in the CLI. A caller that bypasses the CLI cannot claim
-queued work while the switch is disabled. This is covered by dedicated tests.
+queued work while the switch is disabled. The same switch is checked atomically
+when finishing a leased task. Both boundaries have direct-call regression tests.
 
 
 ## Worker side-effect guard
