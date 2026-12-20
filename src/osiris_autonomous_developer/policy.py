@@ -57,7 +57,9 @@ def normalize_repo_path(path: str) -> str:
         raise ValueError("path must be a non-empty repository-relative file path")
     value = path.replace("\\", "/")
     parts = PurePosixPath(value).parts
-    if value.startswith("/") or value.endswith("/") or any(part in {"..", ""} for part in parts):
+    if ("\x00" in value or value.startswith("/") or value.endswith("/")
+            or (len(value) >= 2 and value[1] == ":")
+            or any(part in {"..", ""} for part in parts)):
         raise ValueError("path must be a safe repository-relative file path")
     normalized = "/".join(part for part in parts if part != ".")
     if not normalized:
