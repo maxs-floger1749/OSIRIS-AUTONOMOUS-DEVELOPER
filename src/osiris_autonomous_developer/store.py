@@ -169,7 +169,8 @@ class StateStore:
             )
             self._append_event(db, "task_leased", {
                 "task_id": row["task_id"], "owner": owner,
-                "lease_expires_at": now + lease_seconds, "attempt": attempt
+                "lease_expires_at": now + lease_seconds, "attempt": attempt,
+                "fencing_token": fencing_token
             })
             result = dict(row)
             result.update({"status": "in_progress", "lease_owner": owner,
