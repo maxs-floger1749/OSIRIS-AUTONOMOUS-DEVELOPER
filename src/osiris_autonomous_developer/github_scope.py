@@ -48,13 +48,16 @@ class GitHubContentsReader:
     """Fetch exact approved files; deny all paths not explicitly allowlisted."""
 
     def __init__(self, config: GitHubReadConfig, token: str,
-                 opener=None, timeout: int = 15):
+                 opener=None, timeout: int = 15, max_bytes: int = 200_000):
         if not token:
             raise ValueError("GitHub token is required")
         self.config = config
         self._token = token
         self._opener = opener or urllib.request.urlopen
+        if not 1024 <= max_bytes <= 2_000_000:
+            raise ValueError("max_bytes must be between 1024 and 2000000")
         self._timeout = timeout
+        self._max_bytes = max_bytes
 
     def _validate_path(self, path: str) -> str:
         normalized = normalize_repo_path(path)
@@ -78,12 +81,18 @@ class GitHubContentsReader:
         })
         try:
             with self._opener(request, timeout=self._timeout) as response:
-                payload = json.loads(response.read().decode("utf-8"))
+                raw = response.read(self._max_bytes * 2 + 4096)
+                if len(raw) > self._max_bytes * 2 + 4096:
+                    raise RuntimeError("GitHub response exceeds configured size limit")
+                payload = json.loads(raw.decode("utf-8"))
         except urllib.error.HTTPError as exc:
             raise RuntimeError(f"GitHub read failed with HTTP {exc.code}") from exc
         if payload.get("type") != "file" or payload.get("encoding") != "base64":
             raise RuntimeError("GitHub returned an unexpected content object")
         try:
-            return base64.b64decode(payload["content"], validate=False).decode("utf-8")
+            decoded = base64.b64decode(payload["content"], validate=False)
+            if len(decoded) > self._max_bytes:
+                raise RuntimeError("Source file exceeds configured size limit")
+            return decoded.decode("utf-8")
         except (KeyError, ValueError, UnicodeDecodeError) as exc:
             raise RuntimeError("Approved source file is not valid UTF-8 content") from exc
