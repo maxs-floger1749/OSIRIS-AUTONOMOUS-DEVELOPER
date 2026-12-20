@@ -51,7 +51,7 @@ class StateStore:
                     action TEXT NOT NULL,
                     details_json TEXT NOT NULL,
                     status TEXT NOT NULL CHECK(status IN
-                      ('pending','approved','rejected','expired')),
+                      ('pending','approved','rejected','expired','consumed')),
                     requested_at REAL NOT NULL,
                     decided_at REAL,
                     decided_by TEXT,
@@ -129,12 +129,30 @@ class StateStore:
                 "decided_by": decided_by, "note": note,
             })
 
+    def consume_approval(self, approval_id: str, action: str,
+                         consumed_by: str) -> None:
+        if not consumed_by.strip():
+            raise ValueError("consumed_by is required")
+        with self._connect() as db:
+            cur = db.execute(
+                "UPDATE approvals SET status='consumed', decided_at=?, "
+                "decision_note=decision_note || ? "
+                "WHERE approval_id=? AND action=? AND status='approved'",
+                (time.time(), f" | consumed by {consumed_by}", approval_id, action),
+            )
+            if cur.rowcount != 1:
+                raise ValueError("matching approved request not found or already consumed")
+            self._append_event(db, "approval_consumed", {
+                "approval_id": approval_id, "action": action,
+                "consumed_by": consumed_by,
+            })
+
     def list_approvals(self, status: str | None = None) -> list[dict[str, Any]]:
         with self._connect() as db:
             if status is None:
                 rows = db.execute("SELECT * FROM approvals ORDER BY requested_at")
             else:
-                if status not in {"pending", "approved", "rejected", "expired"}:
+                if status not in {"pending", "approved", "rejected", "expired", "consumed"}:
                     raise ValueError("unsupported approval status")
                 rows = db.execute(
                     "SELECT * FROM approvals WHERE status=? ORDER BY requested_at",
