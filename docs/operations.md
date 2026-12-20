@@ -18,7 +18,7 @@ python -m osiris_autonomous_developer kill-switch off
 python -m osiris_autonomous_developer kill-switch on
 ```
 
-The current orchestrator only selects and reports a queued task. It does not access GitHub, invoke an AI model, modify source code, run project commands, or create pull requests.
+The current orchestrator only selects and reports a queued task. The state store now provides atomic owner-scoped leases, lease renewal, expiry recovery, persisted retry counts, and blocked-task handling. These primitives are exposed for operator/worker integration, but no background worker consumes them yet. The system does not autonomously access GitHub, apply patches, run project commands, or create pull requests.
 
 ## Deployment warning
 
@@ -47,9 +47,10 @@ Implemented: persistent SQLite task state, append-only hash-linked audit events
 with integrity verification, conservative runtime configuration, kill switch,
 exact-file allowlisted GitHub reader, and unit tests for the deny-first boundary.
 
-Not implemented: a production AI provider, patch application, sandboxed test
-worker, durable approval workflow, PR publishing, scheduler/leases, monitoring,
-or cloud secret provisioning. The orchestrator remains scheduling-only. Keep
+Not implemented: a sandboxed patch executor, approved test runner,
+authenticated approval channel, PR publishing, background scheduler/worker,
+monitoring, or cloud secret provisioning. Gemini planning is available as a
+manual CLI operation, but is not wired to autonomous task execution. Keep
 autonomous execution disabled until these are implemented and independently
 verified.
 
@@ -86,3 +87,20 @@ audit output. HTTP 429 is reported as a quota/rate-limit condition.
 
 The provider adapter is a building block, not a complete AI task planner. It
 has mocked unit tests; a live API key and quota are required for an actual call.
+
+
+## Task lease operator controls
+
+Leases are currently low-level worker primitives, not an autonomous executor.
+The kill switch must be enabled before a lease can be claimed.
+
+```bash
+python -m osiris_autonomous_developer lease claim --owner worker-1 --seconds 300 --max-attempts 3
+python -m osiris_autonomous_developer lease renew TASK-ID --owner worker-1 --seconds 300
+python -m osiris_autonomous_developer lease finish TASK-ID completed --owner worker-1 --note "Verified by worker"
+```
+
+A worker must renew its lease before expiry and finish only with its own active
+lease. An expired task is requeued; once its persisted attempt budget is
+exhausted it becomes blocked for operator review. Do not mark tasks completed
+without recorded verification evidence.
