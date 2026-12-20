@@ -16,6 +16,7 @@ developer. The default kill switch must remain disabled.
 - Bounded Gemini text adapter with sanitized quota and authentication failures.
 - Strict JSON task planner that rejects malformed output and protected paths.
 - Data-only patch proposal validator with exact per-task path allowlists, protected-path denial, duplicate-path rejection, UTF-8/NUL checks, and file-count/byte limits; it does not write or execute code.
+- Lease-bound worker staging that materializes allowlisted text files into an ephemeral workspace and checks the active lease/fencing token before each write; no repository writes or code execution.
 - Operator CLI for state, approvals, kill switch, manual planning, and low-level task lease controls (not an autonomous executor).
 - Mocked tests for policy, storage, GitHub read scope, AI adapter, planner, and config.
 
