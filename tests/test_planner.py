@@ -38,6 +38,12 @@ class PlannerTests(unittest.TestCase):
         with self.assertRaises(PlanningError):
             planner.plan("T-2", "Unsafe", "Do not read protected data")
 
+
+    def test_duplicate_file_paths_are_rejected(self):
+        planner = TaskPlanner(FakeProvider(response(["src/module.py", "src/module.py"])))
+        with self.assertRaises(PlanningError):
+            planner.plan("T-5", "Duplicate paths", "Description")
+
     def test_malformed_json_is_rejected(self):
         planner = TaskPlanner(FakeProvider("run this command"))
         with self.assertRaises(PlanningError):
