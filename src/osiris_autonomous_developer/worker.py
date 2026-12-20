@@ -59,6 +59,14 @@ class LeaseBoundWorker:
             )
             return StagedTask(task["task_id"], self.owner,
                               task["fencing_token"], workspace, changed)
-        except Exception:
+        except Exception as exc:
             workspace.close()
+            try:
+                self.store.finish_leased_task(
+                    task["task_id"], self.owner, task["fencing_token"], "queued",
+                    note=f"staging failed: {type(exc).__name__}",
+                )
+            except (PermissionError, ValueError):
+                # Expired leases and a tripped kill switch use normal recovery.
+                pass
             raise
