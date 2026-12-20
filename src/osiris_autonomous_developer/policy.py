@@ -53,11 +53,16 @@ ALLOWED_ACTIONS = {
 
 def normalize_repo_path(path: str) -> str:
     """Normalize a repository-relative POSIX path without touching the filesystem."""
+    if not isinstance(path, str) or not path.strip():
+        raise ValueError("path must be a non-empty repository-relative file path")
     value = path.replace("\\", "/")
     parts = PurePosixPath(value).parts
-    if value.startswith("/") or any(part in {"..", ""} for part in parts):
-        raise ValueError("path must be a safe repository-relative path")
-    return "/".join(part for part in parts if part != ".")
+    if value.startswith("/") or value.endswith("/") or any(part in {"..", ""} for part in parts):
+        raise ValueError("path must be a safe repository-relative file path")
+    normalized = "/".join(part for part in parts if part != ".")
+    if not normalized:
+        raise ValueError("repository root is not a file path")
+    return normalized
 
 
 def is_protected_path(path: str) -> bool:
