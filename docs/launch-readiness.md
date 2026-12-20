@@ -20,7 +20,7 @@ developer. The default kill switch must remain disabled.
 
 ## Required before launch
 
-- [ ] Obtain a successful test run for the current HEAD on a working CI runner or verified local host. The last user-confirmed local run covered 32 tests before the lease changes; CI run #62 failed and GitHub did not expose its job log.
+- [ ] Obtain a successful test run for the current HEAD on a working CI runner or verified local host. The last user-confirmed local run covered 32 tests before the lease changes; subsequent CI runs #62 and #65 failed and GitHub did not expose job logs.
 - [ ] Review all source and security tests; add tests for audit tampering,
       concurrent approvals, malformed GitHub responses, and provider error cases.
 - [ ] Provision a least-privilege GitHub App installation token through a secret
@@ -39,6 +39,10 @@ developer. The default kill switch must remain disabled.
       revocable approval channel. CLI identity strings are not authentication.
 - [ ] Add monitoring, alerts, backups, restore test, and cloud deployment runbook.
 - [ ] Run a staged pilot on a disposable test repository before enabling OSIRIS.
+
+## Launch preflight
+
+The CLI exposes `python -m osiris_autonomous_developer doctor`. It verifies the local audit chain and conservative disabled defaults, then exits non-zero while the executor, sandbox, authenticated approval channel, and GitHub patch/PR pipeline are absent. This is a fail-closed diagnostic, not an unattended-launch approval.
 
 ## Configuration
 
