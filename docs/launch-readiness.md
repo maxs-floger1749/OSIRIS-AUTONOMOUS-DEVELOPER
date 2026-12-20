@@ -9,7 +9,7 @@ developer. The default kill switch must remain disabled.
 
 - Deterministic deny/approval/allow policy core.
 - Persistent SQLite task state and approval ledger.
-- Atomic owner-scoped task leases with expiry recovery, persisted retry counts, and a blocked state after the retry budget is exhausted; claim, renewal, and completion enforce the kill switch, and completion rechecks the active lease inside a write transaction. This still does not fence external side effects or prevent stale workers from writing outside the state database.
+- Atomic owner-scoped task leases with expiry recovery, persisted retry counts, and a blocked state after the retry budget is exhausted; claim, renewal, and completion enforce the kill switch, and completion rechecks the active lease inside a write transaction. Monotonically increasing fencing tokens are now issued per claim and required by renew, finish, and the worker guard. External filesystems and APIs must enforce tokens atomically at their own write boundary.
 - Hash-linked audit events with integrity verification.
 - Exact-file GitHub Contents reader with explicit positive allowlist, protected
   path denial, and response size bounds.
@@ -21,7 +21,7 @@ developer. The default kill switch must remain disabled.
 
 ## Required before launch
 
-- [ ] Obtain a successful test run for the current HEAD on a working CI runner or verified local host. The last user-confirmed local run covered 32 tests before the lease changes; subsequent CI runs #62, #65, and #80–#82 failed; GitHub returned no job steps or downloadable logs, so the cause remains undiagnosed.
+- [ ] Obtain a successful test run for the current HEAD on a working CI runner or verified local host. The last user-confirmed local run covered 32 tests before the lease changes. Later CI runs failed without accessible job steps or downloadable logs; the cause remains undiagnosed. Recent commits have no associated push workflow run.
 - [ ] Review all source and security tests; add tests for audit tampering,
       concurrent approvals, malformed GitHub responses, and provider error cases.
 - [ ] Provision a least-privilege GitHub App installation token through a secret
@@ -33,7 +33,8 @@ developer. The default kill switch must remain disabled.
       filesystem, and network restrictions. No host shell execution. The current patch validator is not a sandbox and does not defend against filesystem symlink/race attacks at write time.
 - [x] Enforce the kill switch inside atomic SQLite task-claim and lease-finish transactions; add direct-call regression tests for disabled switch and expired lease.
 - [ ] Integrate lease primitives into a supervised worker; add concurrency stress tests,
-      idempotency keys, lease fencing tokens, and end-to-end crash-recovery verification.
+      idempotency keys, external-resource fencing enforcement, and end-to-end
+      crash-recovery verification.
 - [ ] Implement branch/commit/PR publishing with path and size checks, provenance,
       duplicate detection, and approval checks.
 - [ ] Connect approval decisions to authenticated operator identity and a secure,
