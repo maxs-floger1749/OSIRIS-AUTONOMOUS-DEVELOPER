@@ -109,6 +109,22 @@ class StateStore:
                 "SELECT * FROM audit_events ORDER BY sequence"
             )]
 
+    def verify_audit_chain(self) -> bool:
+        """Recompute every event hash and verify the previous-hash links."""
+        previous_hash = "GENESIS"
+        for event in self.audit_events():
+            if event["previous_hash"] != previous_hash:
+                return False
+            material = (
+                f'{event["timestamp"]}|{event["event_type"]}|'
+                f'{event["payload_json"]}|{previous_hash}'
+            )
+            expected = hashlib.sha256(material.encode("utf-8")).hexdigest()
+            if event["event_hash"] != expected:
+                return False
+            previous_hash = event["event_hash"]
+        return True
+
     @staticmethod
     def _append_event(db: sqlite3.Connection, event_type: str,
                       payload: dict[str, Any]) -> None:
