@@ -4,7 +4,7 @@ A roadmap-driven autonomous engineering service for OSIRIS. It is designed to ru
 
 ## Current status
 
-**Bootstrap stage — architecture and policy foundation.** This repository does not yet clone OSIRIS, call an AI provider, execute project tests, create branches, or open pull requests. Those capabilities will be added behind explicit policy gates and tested independently.
+**Pre-launch engineering stage.** The repository now includes a fail-closed policy core, durable SQLite state and approval ledger, hash-linked audit verification, exact-file allowlisted GitHub reader, bounded Gemini text adapter, CLI, and mocked unit tests. It still does not autonomously plan/implement tasks, execute project tests, create branches, or open pull requests. Keep the kill switch disabled until those capabilities and their sandbox are implemented and verified.
 
 ## Design principles
 
