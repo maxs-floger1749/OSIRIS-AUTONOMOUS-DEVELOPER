@@ -35,7 +35,7 @@ class GitHubScopeTests(unittest.TestCase):
             encoded = base64.b64encode(b"safe source").decode()
             return FakeResponse({
                 "type": "file", "encoding": "base64",
-                "content": encoded[:4] + "\\n" + encoded[4:],
+                "content": encoded[:4] + "\n" + encoded[4:],
             })
         self.reader = GitHubContentsReader(self.config, "test-token", opener=opener)
 
