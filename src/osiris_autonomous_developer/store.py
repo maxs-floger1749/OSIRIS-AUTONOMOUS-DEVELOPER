@@ -181,9 +181,9 @@ class StateStore:
     def assert_active_lease(self, task_id: str, owner: str, fencing_token: int) -> None:
         """Fail closed unless the worker still owns a live lease and the kill switch is on.
 
-        Workers must call this immediately before every side effect. This is a
-        guard check, not a fencing token; the eventual sandbox must still make
-        writes transactional or otherwise prevent stale-worker races.
+        The token identifies one lease generation. A newer claim invalidates
+        every older token. External resources must still enforce the token at
+        their own write boundary; this method protects state-store operations.
         """
         if not isinstance(task_id, str) or not task_id.strip():
             raise ValueError("task_id is required")
@@ -226,7 +226,7 @@ class StateStore:
             if cur.rowcount != 1:
                 raise ValueError("active task lease not found for owner")
             self._append_event(db, "task_lease_renewed", {
-                "task_id": task_id, "owner": owner,
+                "task_id": task_id, "owner": owner, "fencing_token": fencing_token,
                 "lease_expires_at": now + lease_seconds
             })
 
@@ -268,7 +268,8 @@ class StateStore:
                 (task_id, owner, fencing_token),
             )
             self._append_event(db, "task_lease_finished", {
-                "task_id": task_id, "owner": owner, "status": status, "note": note
+                "task_id": task_id, "owner": owner, "fencing_token": fencing_token,
+                "status": status, "note": note
             })
 
     def set_task_status(self, task_id: str, status: str, note: str = "") -> None:
