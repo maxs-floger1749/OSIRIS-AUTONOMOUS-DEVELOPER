@@ -68,3 +68,21 @@ python -m osiris_autonomous_developer approval decide A-100 approve --by operato
 The ledger records operator-supplied identity text; it is not an authentication
 system. Production deployment must connect this to authenticated operator
 identity and a secure approval channel before relying on approvals for access.
+
+
+## Gemini text provider
+
+The bounded Gemini adapter is configured with:
+
+- `OSIRIS_AI_PROVIDER=gemini`
+- `OSIRIS_AI_MODEL=gemini-2.5-flash` (default)
+- `GEMINI_API_KEY` supplied only through a deployment secret manager
+- Optional `OSIRIS_AI_TIMEOUT` and `OSIRIS_AI_MAX_OUTPUT_CHARS`
+
+The adapter accepts text prompts and returns bounded text only. It does not parse
+model output as shell commands, apply patches, or execute code. HTTP errors are
+sanitized so provider response bodies and key-bearing URLs are not copied into
+audit output. HTTP 429 is reported as a quota/rate-limit condition.
+
+The provider adapter is a building block, not a complete AI task planner. It
+has mocked unit tests; a live API key and quota are required for an actual call.
