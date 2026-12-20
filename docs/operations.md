@@ -35,7 +35,7 @@ python -m osiris_autonomous_developer kill-switch off
 python -m osiris_autonomous_developer kill-switch on
 ```
 
-The current orchestrator only selects and reports a queued task. The state store now provides atomic owner-scoped leases, lease renewal, expiry recovery, persisted retry counts, and blocked-task handling. These primitives are exposed for operator/worker integration, A lease-bound staging worker can now materialize explicitly allowlisted text files and apply validated updates only inside a disposable temporary workspace. No background scheduler consumes tasks automatically; the system does not autonomously fetch GitHub source, execute project tests, write to the checkout, or create pull requests.
+The current orchestrator only selects and reports a queued task. The state store provides atomic owner-scoped leases, lease renewal, expiry recovery, persisted retry counts, and blocked-task handling. A lease-bound staging worker can materialize explicitly allowlisted text files and apply validated updates only inside a disposable temporary workspace. No background scheduler consumes tasks automatically; the system does not autonomously fetch GitHub source, execute project tests, write to the checkout, or create pull requests.
 
 ## Deployment warning
 
@@ -60,16 +60,9 @@ repository data. The tests use a mocked HTTP response and do not access OSIRIS.
 
 ## Current launch readiness
 
-Implemented: persistent SQLite task state, append-only hash-linked audit events
-with integrity verification, conservative runtime configuration, kill switch,
-exact-file allowlisted GitHub reader, and unit tests for the deny-first boundary.
+Implemented: persistent SQLite task state, append-only hash-linked audit events with integrity verification, conservative runtime configuration, kill switch, exact-file allowlisted GitHub reader, Gemini planning CLI, and a lease-bound worker that stages validated text changes in an ephemeral workspace.
 
-Not implemented: a sandboxed patch executor, approved test runner,
-authenticated approval channel, PR publishing, background scheduler/worker,
-monitoring, or cloud secret provisioning. Gemini planning is available as a
-manual CLI operation, but is not wired to autonomous task execution. Keep
-autonomous execution disabled until these are implemented and independently
-verified.
+Not implemented: hardened OS/container sandboxing for untrusted code, approved test runner, authenticated approval channel, PR publishing, background scheduler, monitoring, or cloud secret provisioning. Gemini planning is manual and is not wired to task execution. Keep autonomous execution disabled until these are implemented and independently verified.
 
 
 ## Human approval ledger
@@ -135,12 +128,7 @@ tests cover the disabled-switch renewal path and atomic finish conditions.
 
 ## Worker side-effect guard
 
-A worker must call `StateStore.assert_active_lease(task_id, owner, fencing_token)`
-immediately before each side effect. The guard checks the current kill switch,
-owner, exact lease generation, and expiry. A stale worker cannot pass the guard
-after a newer lease is issued. This store-level token does not by itself fence
-external systems: a filesystem or remote API must enforce the token atomically
-at its own write boundary. No worker currently invokes this guard automatically.
+`LeaseBoundWorker` calls `StateStore.assert_active_lease(task_id, owner, fencing_token)` before each staged file write in its temporary workspace. The guard checks the kill switch, owner, exact lease generation, and expiry. A stale worker cannot pass the guard after a newer lease is issued. This store-level token does not by itself fence external systems: a filesystem or remote API must enforce the token atomically at its own write boundary.
 
 ## Disposable worker staging (development-only)
 
@@ -157,3 +145,26 @@ source from GitHub, create branches, or open PRs. Do not feed it unrestricted
 repository content. Production execution still requires an OS-level sandbox,
 approved test-command profiles, authenticated approvals, and a reviewed
 GitHub write pipeline.
+
+## Container operator image
+
+The Docker image installs the package, runs the unit suite during image build,
+then starts in non-root operator mode (default command: `status`). It does not
+start a background worker or enable autonomous execution.
+
+Build and initialize persistent state:
+
+```bash
+docker build -t osiris-autonomous-developer .
+docker volume create osiris-ad-state
+docker run --rm -v osiris-ad-state:/var/lib/osiris-autonomous-developer osiris-autonomous-developer init
+docker run --rm -v osiris-ad-state:/var/lib/osiris-autonomous-developer osiris-autonomous-developer status
+docker run --rm -v osiris-ad-state:/var/lib/osiris-autonomous-developer osiris-autonomous-developer doctor
+```
+
+The `doctor` command is expected to return exit code 2 while autonomous
+execution gates remain open. Mount the state volume for every invocation;
+without it, SQLite state is ephemeral. Do not mount the OSIRIS checkout or
+private data into this container. Inject provider credentials only at runtime
+through a secret manager, never through image build arguments or committed env
+files.
