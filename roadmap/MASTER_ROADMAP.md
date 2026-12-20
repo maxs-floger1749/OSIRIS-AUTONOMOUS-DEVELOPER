@@ -27,7 +27,8 @@ This roadmap is controlled by the repository owner. The agent may propose change
 - [ ] Build disposable test worker.
 - [ ] Register reviewed test commands per repository.
 - [ ] Capture logs, exit codes, resource limits, and provenance.
-- [ ] Add retry budgets and blocked-task handling.
+- [x] Add durable owner-scoped task leases, expiry recovery, persisted retry counts, and blocked-task handling in the state store.
+- [ ] Add concurrency stress tests, idempotency keys, lease fencing tokens, and worker-integrated recovery.
 
 ## M4 — Pull request automation
 - [ ] Create task branches with narrowly scoped permissions.
@@ -36,7 +37,7 @@ This roadmap is controlled by the repository owner. The agent may propose change
 - [ ] Require approval for material changes; never auto-merge.
 
 ## M5 — Continuous autonomous operation
-- [ ] Add durable scheduler and restart-safe leases.
+- [ ] Add durable scheduler and integrate the implemented restart-safe lease primitives into a worker.
 - [ ] Add notifications, dashboard/status reports, and operator controls.
 - [ ] Add cloud deployment manifests and operational runbooks.
 - [ ] Run a staged pilot on a low-risk, explicitly scoped task set.
