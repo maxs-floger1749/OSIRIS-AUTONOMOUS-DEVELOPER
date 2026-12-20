@@ -113,15 +113,16 @@ The kill switch must be enabled before a lease can be claimed.
 
 ```bash
 python -m osiris_autonomous_developer lease claim --owner worker-1 --seconds 300 --max-attempts 3
-python -m osiris_autonomous_developer lease renew TASK-ID --owner worker-1 --seconds 300
-python -m osiris_autonomous_developer lease finish TASK-ID completed --owner worker-1 --note "Verified by worker"
+python -m osiris_autonomous_developer lease renew TASK-ID --owner worker-1 --fencing-token TOKEN --seconds 300
+python -m osiris_autonomous_developer lease finish TASK-ID completed --owner worker-1 --fencing-token TOKEN --note "Verified by worker"
 ```
 
 A worker must renew its lease before expiry and finish only with its own active
-lease. Completion now runs in a SQLite `BEGIN IMMEDIATE` transaction and checks
-the kill switch and unexpired owner-scoped lease again before changing task
-state. This closes the check-then-finish race within the state database; it is
-not a fencing token for external filesystem or network side effects. An expired
+lease. Each claim receives a monotonically increasing fencing token. Renew, finish,
+and the worker guard require the exact token as well as owner and live lease.
+A reclaimed task receives a higher token, so stale workers cannot renew, finish,
+or pass the store guard for the newer lease. External resources must also store
+and reject older tokens to enforce fencing at their own side-effect boundary. An expired
 task is requeued; once its persisted attempt budget is exhausted it becomes
 blocked for operator review. Do not mark tasks completed without recorded
 verification evidence.
@@ -134,9 +135,9 @@ tests cover the disabled-switch renewal path and atomic finish conditions.
 
 ## Worker side-effect guard
 
-A worker must call `StateStore.assert_active_lease(task_id, owner)`
-immediately before each side effect. The guard checks both the current kill
-switch and the worker's unexpired owner-scoped lease. A stopped switch or stale
-lease raises `PermissionError`. This is a defense-in-depth check, not a
-fencing token and not a substitute for atomic filesystem operations inside an
-isolated worker. No worker currently invokes this guard automatically.
+A worker must call `StateStore.assert_active_lease(task_id, owner, fencing_token)`
+immediately before each side effect. The guard checks the current kill switch,
+owner, exact lease generation, and expiry. A stale worker cannot pass the guard
+after a newer lease is issued. This store-level token does not by itself fence
+external systems: a filesystem or remote API must enforce the token atomically
+at its own write boundary. No worker currently invokes this guard automatically.
