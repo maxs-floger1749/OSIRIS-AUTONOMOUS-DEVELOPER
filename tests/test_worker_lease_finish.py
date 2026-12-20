@@ -20,7 +20,7 @@ class WorkerLeaseFinishTests(unittest.TestCase):
     def test_finish_requires_kill_switch_enabled(self):
         self.store.set_enabled(False)
         with self.assertRaises(PermissionError):
-            self.store.finish_leased_task("FINISH-001", "worker-A", "completed")
+            self.store.finish_leased_task("FINISH-001", "worker-A", self.task["fencing_token"], "completed")
         self.assertEqual(self.store.next_queued_task(), None)
         with self.store._connect() as db:
             row = db.execute(
@@ -32,7 +32,7 @@ class WorkerLeaseFinishTests(unittest.TestCase):
         with patch("osiris_autonomous_developer.store.time.time",
                    return_value=self.task["lease_expires_at"] + 1):
             with self.assertRaises(PermissionError):
-                self.store.finish_leased_task("FINISH-001", "worker-A", "completed")
+                self.store.finish_leased_task("FINISH-001", "worker-A", self.task["fencing_token"], "completed")
         with self.store._connect() as db:
             row = db.execute(
                 "SELECT status FROM tasks WHERE task_id='FINISH-001'"
@@ -40,7 +40,7 @@ class WorkerLeaseFinishTests(unittest.TestCase):
         self.assertEqual(row["status"], "in_progress")
 
     def test_finish_with_active_lease_records_completion(self):
-        self.store.finish_leased_task("FINISH-001", "worker-A", "completed")
+        self.store.finish_leased_task("FINISH-001", "worker-A", self.task["fencing_token"], "completed")
         with self.store._connect() as db:
             row = db.execute(
                 "SELECT status FROM tasks WHERE task_id='FINISH-001'"
