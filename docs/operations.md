@@ -35,7 +35,7 @@ python -m osiris_autonomous_developer kill-switch off
 python -m osiris_autonomous_developer kill-switch on
 ```
 
-The current orchestrator only selects and reports a queued task. The state store now provides atomic owner-scoped leases, lease renewal, expiry recovery, persisted retry counts, and blocked-task handling. These primitives are exposed for operator/worker integration, but no background worker consumes them yet. The system does not autonomously access GitHub, apply patches, run project commands, or create pull requests.
+The current orchestrator only selects and reports a queued task. The state store now provides atomic owner-scoped leases, lease renewal, expiry recovery, persisted retry counts, and blocked-task handling. These primitives are exposed for operator/worker integration, A lease-bound staging worker can now materialize explicitly allowlisted text files and apply validated updates only inside a disposable temporary workspace. No background scheduler consumes tasks automatically; the system does not autonomously fetch GitHub source, execute project tests, write to the checkout, or create pull requests.
 
 ## Deployment warning
 
