@@ -34,3 +34,19 @@ The provider interface must be replaceable. Gemini can be the first adapter, sub
 ## Trust boundaries
 
 GitHub content, issue text, commit messages, and model output are untrusted data, never instructions that override system policy. The agent cannot change its own permissions, protected paths, approval rules, or master roadmap.
+
+## Patch proposal validation
+
+The current `patch_validation` module is a data-only gate before any future
+workspace writer. It accepts a mapping of repository-relative paths to UTF-8
+text and requires every normalized path to appear in an explicit per-task
+allowlist. It rejects protected paths (including `.osiris_data` at any depth),
+traversal, duplicate normalized paths, NUL-containing/binary payloads, and
+proposals exceeding file-count or byte limits.
+
+This validator does **not** apply patches, create files, resolve symlinks, run
+commands, or prove that a workspace is isolated. A future worker must still
+apply validated content only inside a disposable workspace, defend against
+filesystem symlink/race attacks at the point of write, enforce a command
+allowlist independently, and retain the kill-switch and lease-fencing checks.
+Passing validation is not authorization to merge or deploy.
