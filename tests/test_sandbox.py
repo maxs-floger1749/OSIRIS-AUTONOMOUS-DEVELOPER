@@ -1,7 +1,7 @@
+import os
 import tempfile
 import unittest
 from pathlib import Path
-import os
 
 from osiris_autonomous_developer.sandbox import EphemeralWorkspace
 
@@ -59,6 +59,7 @@ class EphemeralWorkspaceTests(unittest.TestCase):
                 os.symlink(outside, workspace.root / "nested")
                 with self.assertRaises(OSError):
                     workspace.materialize({"nested/file.txt": "blocked"})
+
     def test_closed_workspace_rejects_operations(self):
         workspace = EphemeralWorkspace({"a.py"})
         workspace.close()
