@@ -14,8 +14,8 @@ class StoreTests(unittest.TestCase):
     def tearDown(self):
         self.temp.cleanup()
 
-    def test_kill_switch_defaults_to_enabled(self):
-        self.assertTrue(self.store.is_enabled())
+    def test_kill_switch_defaults_to_disabled(self):
+        self.assertFalse(self.store.is_enabled())
 
     def test_kill_switch_stops_cycle(self):
         self.store.set_enabled(False)
@@ -23,6 +23,7 @@ class StoreTests(unittest.TestCase):
         self.assertEqual(result.status, "stopped")
 
     def test_task_persists_and_is_selected(self):
+        self.store.set_enabled(True)
         self.store.add_task("T-001", "Implement durable queue")
         result = Orchestrator(self.store).run_one_cycle()
         self.assertEqual(result.status, "ready")
