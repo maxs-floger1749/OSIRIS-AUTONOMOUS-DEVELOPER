@@ -125,3 +125,13 @@ without recorded verification evidence.
 The kill switch is enforced again inside the SQLite `BEGIN IMMEDIATE` claim
 transaction, not only in the CLI. A caller that bypasses the CLI cannot claim
 queued work while the switch is disabled. This is covered by dedicated tests.
+
+
+## Worker side-effect guard
+
+A worker must call `StateStore.assert_active_lease(task_id, owner)`
+immediately before each side effect. The guard checks both the current kill
+switch and the worker's unexpired owner-scoped lease. A stopped switch or stale
+lease raises `PermissionError`. This is a defense-in-depth check, not a
+fencing token and not a substitute for atomic filesystem operations inside an
+isolated worker. No worker currently invokes this guard automatically.
