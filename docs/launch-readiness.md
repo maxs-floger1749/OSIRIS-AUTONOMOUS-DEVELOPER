@@ -31,6 +31,7 @@ developer. The default kill switch must remain disabled.
       structured patch proposal format.
 - [ ] Implement a disposable worker with enforced CPU, memory, process, time,
       filesystem, and network restrictions. No host shell execution.
+- [x] Enforce the kill switch inside the atomic SQLite task-claim transaction; add direct-call regression tests.
 - [ ] Integrate lease primitives into a supervised worker; add concurrency stress tests,
       idempotency keys, lease fencing tokens, and end-to-end crash-recovery verification.
 - [ ] Implement branch/commit/PR publishing with path and size checks, provenance,
