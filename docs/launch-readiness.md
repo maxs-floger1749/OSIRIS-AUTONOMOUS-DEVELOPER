@@ -9,6 +9,7 @@ developer. The default kill switch must remain disabled.
 
 - Deterministic deny/approval/allow policy core.
 - Persistent SQLite task state and approval ledger.
+- Atomic owner-scoped task leases with expiry recovery, persisted retry counts, and a blocked state after the retry budget is exhausted.
 - Hash-linked audit events with integrity verification.
 - Exact-file GitHub Contents reader with explicit positive allowlist, protected
   path denial, and response size bounds.
