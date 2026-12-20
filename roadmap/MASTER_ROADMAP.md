@@ -5,14 +5,16 @@ This roadmap is controlled by the repository owner. The agent may propose change
 ## M0 — Safe foundation
 - [x] Establish architecture and security boundaries.
 - [x] Add an executable approval-policy core and unit tests.
-- [ ] Add persistent task state and append-only audit events.
-- [ ] Add configuration validation and a kill switch.
+- [x] Add persistent task state and append-only audit events.
+- [x] Add configuration validation and a kill switch.
+- [x] Add audit-chain integrity verification.
 
 ## M1 — Read-only GitHub integration
 - [ ] Add least-privilege GitHub App/token configuration.
-- [ ] Implement repository metadata and bounded source retrieval.
-- [ ] Enforce protected-path filtering before every read/export.
-- [ ] Add tests proving forbidden paths are excluded.
+- [x] Implement exact-file GitHub Contents reader (no tree/archive listing).
+- [x] Enforce explicit positive allowlist and protected-path filtering before reads.
+- [x] Add mocked tests proving forbidden paths are rejected before network access.
+- [ ] Add production credential provisioning and a reviewed source-file allowlist.
 
 ## M2 — AI planning and patch proposals
 - [ ] Define provider-neutral AI interface.
