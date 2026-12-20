@@ -52,6 +52,15 @@ class StoreTests(unittest.TestCase):
         self.store.set_enabled(False)
         self.assertTrue(self.store.verify_audit_chain())
 
+    def test_audit_chain_detects_payload_tampering(self):
+        self.store.add_task("T-005", "Tamper detection")
+        with self.store._connect() as db:
+            db.execute(
+                "UPDATE audit_events SET payload_json=? WHERE sequence=1",
+                ('{"task_id":"T-005","title":"changed"}',),
+            )
+        self.assertFalse(self.store.verify_audit_chain())
+
     def test_duplicate_task_is_rejected(self):
         self.store.add_task("T-003", "One")
         with self.assertRaises(Exception):
