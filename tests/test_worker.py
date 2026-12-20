@@ -49,6 +49,7 @@ class LeaseBoundWorkerTests(unittest.TestCase):
             worker.stage_next(allowed_paths={"src/app.py"},
                               source_files={"src/app.py": "x"},
                               updates={"secrets.txt": "bad"})
+        self.assertEqual(self.store.next_queued_task()["task_id"], "WORKER-001")
 
 
 if __name__ == "__main__":
