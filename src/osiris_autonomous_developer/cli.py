@@ -8,6 +8,8 @@ from pathlib import Path
 
 from .orchestrator import Orchestrator
 from .store import StateStore
+from .ai_engine import AIConfig, GeminiTextProvider
+from .planner import TaskPlanner
 
 
 def default_database() -> Path:
@@ -22,6 +24,11 @@ def main() -> int:
     sub.add_parser("init")
     sub.add_parser("status")
     sub.add_parser("cycle")
+    plan = sub.add_parser("plan")
+    plan.add_argument("task_id")
+    plan.add_argument("title")
+    plan.add_argument("description")
+    plan.add_argument("--source-context", default="")
     add = sub.add_parser("add-task")
     add.add_argument("task_id")
     add.add_argument("title")
@@ -54,6 +61,12 @@ def main() -> int:
         }, indent=2))
     elif args.command == "cycle":
         result = Orchestrator(store).run_one_cycle()
+        print(json.dumps(result.__dict__, indent=2))
+    elif args.command == "plan":
+        provider = GeminiTextProvider(AIConfig.from_env())
+        result = TaskPlanner(provider).plan(
+            args.task_id, args.title, args.description, args.source_context
+        )
         print(json.dumps(result.__dict__, indent=2))
     elif args.command == "add-task":
         store.add_task(args.task_id, args.title)
