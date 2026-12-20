@@ -22,23 +22,34 @@ class ApprovalManagerTests(unittest.TestCase):
         result = self.manager.authorize("read_or_export_osiris_data", {})
         self.assertEqual(result.decision, "deny")
 
-    def test_material_action_requires_matching_approval(self):
+    def test_material_action_requires_explicit_matching_approval(self):
         action = "architecture_change"
-        self.assertEqual(self.manager.authorize(action, {}).decision,
+        details = {"scope": "test"}
+        self.assertEqual(self.manager.authorize(action, details).decision,
                          "approval_required")
-        self.store.request_approval("A-1", action, {"scope": "test"})
+        self.store.request_approval("A-1", action, details)
         self.store.decide_approval("A-1", True, "operator")
-        self.assertEqual(self.manager.authorize(action, {}, "A-1").decision,
+        self.assertEqual(self.manager.authorize(action, details, "A-1").decision,
                          "approved")
         self.manager.consume(action, "A-1", "worker")
-        self.assertEqual(self.manager.authorize(action, {}, "A-1").decision,
+        self.assertEqual(self.manager.authorize(action, details, "A-1").decision,
                          "approval_required")
 
-    def test_approval_cannot_be_used_for_another_action(self):
-        self.store.request_approval("A-2", "architecture_change", {})
+    def test_approval_cannot_be_reused_for_different_scope(self):
+        self.store.request_approval("A-2", "architecture_change",
+                                    {"scope": "docs-only"})
         self.store.decide_approval("A-2", True, "operator")
+        result = self.manager.authorize(
+            "architecture_change", {"scope": "production-runtime"}, "A-2"
+        )
+        self.assertEqual(result.decision, "approval_required")
+        self.assertIn("scope", result.reason)
+
+    def test_approval_cannot_be_used_for_another_action(self):
+        self.store.request_approval("A-3", "architecture_change", {"scope": "test"})
+        self.store.decide_approval("A-3", True, "operator")
         self.assertEqual(
-            self.manager.authorize("production_deployment", {}, "A-2").decision,
+            self.manager.authorize("production_deployment", {"scope": "test"}, "A-3").decision,
             "approval_required",
         )
 
