@@ -39,6 +39,13 @@ developer. The default kill switch must remain disabled.
 - [ ] Add monitoring, alerts, backups, restore test, and cloud deployment runbook.
 - [ ] Run a staged pilot on a disposable test repository before enabling OSIRIS.
 
+## Configuration
+
+Start from deploy/runtime.env.example. Store actual credentials only in the
+cloud secret manager. Keep OSIRIS_ALLOWED_SOURCE_PATHS empty until the exact
+reviewed file list has been approved. The template intentionally has no token
+values and leaves autonomous operation disabled.
+
 ## Hard safety gates
 
 - .osiris_data must never be read, enumerated, copied, staged, uploaded,
