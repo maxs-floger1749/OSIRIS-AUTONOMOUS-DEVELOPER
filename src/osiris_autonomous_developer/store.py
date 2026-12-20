@@ -210,7 +210,7 @@ class StateStore:
                          lease_seconds: int = 300) -> None:
         if not owner.strip() or not 10 <= lease_seconds <= 86400:
             raise ValueError("valid owner and lease duration are required")
-        if not isinstance(fencing_token, int) or fencing_token < 1:
+        if type(fencing_token) is not int or fencing_token < 1:
             raise ValueError("a positive fencing_token is required")
         now = time.time()
         with self._connect() as db:
@@ -239,7 +239,7 @@ class StateStore:
             raise ValueError("task_id is required")
         if not isinstance(owner, str) or not owner.strip():
             raise ValueError("owner is required")
-        if not isinstance(fencing_token, int) or fencing_token < 1:
+        if type(fencing_token) is not int or fencing_token < 1:
             raise ValueError("a positive fencing_token is required")
         now = time.time()
         with self._connect() as db:
