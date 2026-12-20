@@ -62,7 +62,7 @@ def normalize_repo_path(path: str) -> str:
 
 def is_protected_path(path: str) -> bool:
     normalized = normalize_repo_path(path)
-    parts = set(PurePosixPath(normalized).parts)
+    parts = {part.lower() for part in PurePosixPath(normalized).parts}
     lowered = normalized.lower()
     if ".osiris_data" in parts:
         return True
