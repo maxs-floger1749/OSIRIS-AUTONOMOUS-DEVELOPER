@@ -9,7 +9,7 @@ developer. The default kill switch must remain disabled.
 
 - Deterministic deny/approval/allow policy core.
 - Persistent SQLite task state and approval ledger.
-- Atomic owner-scoped task leases with expiry recovery, persisted retry counts, and a blocked state after the retry budget is exhausted; lease completion rechecks the kill switch and active lease inside a write transaction. This is not external-side-effect fencing.
+- Atomic owner-scoped task leases with expiry recovery, persisted retry counts, and a blocked state after the retry budget is exhausted; claim, renewal, and completion enforce the kill switch, and completion rechecks the active lease inside a write transaction. This still does not fence external side effects or prevent stale workers from writing outside the state database.
 - Hash-linked audit events with integrity verification.
 - Exact-file GitHub Contents reader with explicit positive allowlist, protected
   path denial, and response size bounds.
